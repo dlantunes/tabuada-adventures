@@ -1,3 +1,4 @@
+import {setupPWA} from './core/pwa.js';
 import {dateKey,missionStatus,MEDALS} from './core/rewards.js';
 import {createRewards} from './core/rewards-ui.js';
 import {installGameTouchProtection} from './core/touch-controls.js';
@@ -30,7 +31,7 @@ const persist=()=>{showNewMedals();const saved=save(state);$('storage-warning').
 function element(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
 function button(label,cls,action){const b=element('button',cls,label);b.type='button';b.addEventListener('click',action);return b;}
 function put(parent,tag,cls,text){const el=element(tag,cls,text);parent.append(el);return el;}
-const lockedControls=['nav-game','nav-platform','nav-escape','nav-maze','nav-shop','nav-rewards','nav-stats','sound-btn','profile-btn','restart-btn','help-btn','compact-help-btn'];
+const lockedControls=['nav-game','nav-platform','nav-escape','nav-maze','nav-shop','nav-rewards','nav-stats','sound-btn','pwa-btn','pwa-rotate-btn','profile-btn','restart-btn','help-btn','compact-help-btn'];
 function setBusy(value){
  busy=value;
  for(const id of lockedControls)$(id).disabled=value;
@@ -171,6 +172,7 @@ $('sound-test-error').onclick=()=>playSound('wrong');
 $('music-volume').oninput=e=>{configureSound({musicVolume:Number(e.target.value)});renderSoundSettings();unlockSound();};
 installGameTouchProtection();
 attachSoundUnlock();renderSoundSettings();
+setupPWA({onOpen:()=>{if(view==='platform')platform.pause();if(view==='escape')escape.pause();if(view==='maze')maze.pause();persist();},onUpdate:persist});
 setupLandscape({onPortrait:()=>{if(view==='platform')platform.pause();if(view==='escape')escape.pause();if(view==='maze')maze.pause();}});
 $('profile-btn').onclick=()=>{if(view==='platform')platform.pause();if(view==='escape')escape.pause();if(view==='maze')maze.pause();renderProfiles();$('profile-dialog').showModal()};
 $('profile-form').addEventListener('submit',e=>{e.preventDefault();const name=$('new-name').value.trim();if(!name)return;const p=newProfile(name,chosen);state.profiles.push(p);state.active=p.id;$('new-name').value='';$('profile-dialog').close();refresh()});

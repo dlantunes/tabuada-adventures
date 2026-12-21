@@ -1,0 +1,34 @@
+.pwa-btn{position:relative}
+#pwa-icon-state{position:absolute;right:2px;bottom:2px;width:10px;height:10px;background:#9fe6a5;border:2px solid #173b43;border-radius:50%}
+#pwa-rotate-btn{margin-top:12px;background:#ffffff18;color:#fff;border:1px solid #ffffff66;box-shadow:none}
+.pwa-dialog{width:min(94vw,470px);max-height:90dvh;overflow:auto;padding:20px}
+.pwa-dialog .dialog-head{gap:10px;margin-bottom:12px}
+.pwa-dialog h2{font-size:22px}
+.pwa-dialog .pwa-app-info{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.pwa-app-info img{width:58px;height:58px;border-radius:14px}
+.pwa-app-info p{font-size:14px;line-height:1.35;color:#607a71}
+.pwa-offline-box{background:#eff5e9;border:1px solid #d7e6d2;border-radius:12px;padding:13px;margin-bottom:12px}
+.pwa-offline-box strong{display:block;font-size:16px;color:#276b49;line-height:1.35}
+.pwa-offline-box strong[data-state=error],.pwa-offline-box strong[data-state=incomplete],.pwa-offline-box strong[data-state=unsupported]{color:#8a622a}
+.pwa-offline-box small{display:block;color:#62776b;font-size:13px;margin-top:4px}
+.pwa-dialog #pwa-instructions{background:#f6f4eb;border-radius:10px;padding:11px;font-size:14px;color:#5e6f62;line-height:1.45;margin-bottom:12px}
+.pwa-dialog #pwa-install-message{font-size:14px;color:#276b49;margin:8px 0}
+.pwa-dialog .primary{margin-top:7px}
+.pwa-dialog .pwa-version{font-size:12px;text-align:center;color:#607a71;margin-top:12px}
+@media(max-width:1100px),(max-height:559px){
+ .compact-play .topright{gap:3px}
+ .compact-play .topright .pwa-btn{width:28px;height:34px;font-size:17px}
+ .compact-play .topbar .nav{padding-inline:3px}
+}
+@media(max-height:470px) and (orientation:landscape){
+ .pwa-dialog{padding:12px;max-height:94dvh}
+ .pwa-dialog .dialog-head{margin-bottom:7px}
+ .pwa-dialog h2{font-size:18px}
+ .pwa-dialog .pwa-app-info{gap:9px;margin-bottom:7px}
+ .pwa-app-info img{width:38px;height:38px}
+ .pwa-app-info p,.pwa-dialog #pwa-instructions{font-size:12px}
+ .pwa-offline-box{padding:7px;margin-bottom:7px}.pwa-offline-box strong{font-size:14px}
+ .pwa-dialog #pwa-instructions{padding:7px;margin-bottom:6px}
+ .pwa-dialog .primary{padding:8px;min-height:33px;font-size:13px}
+ .pwa-dialog .pwa-version{margin-top:7px}
+}
