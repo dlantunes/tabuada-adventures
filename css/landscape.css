@@ -1,0 +1,223 @@
+/* Landscape game surface. All four play areas share a fitted, unscrollable viewport. */
+:root{--safe-top:env(safe-area-inset-top,0px);--safe-right:env(safe-area-inset-right,0px);--safe-bottom:env(safe-area-inset-bottom,0px);--safe-left:env(safe-area-inset-left,0px)}
+.rotate-notice{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 25%,#315f56,#173b43);padding:max(20px,env(safe-area-inset-top)) 24px max(20px,env(safe-area-inset-bottom));color:white;text-align:center}
+.rotate-card{max-width:350px;width:100%;padding:26px;background:#ffffff12;border:1px solid #ffffff35;border-radius:24px}
+.rotate-icon{font-size:62px;display:block;margin:0 0 12px}
+.rotate-card h1{color:#ffdc82;font-size:29px;letter-spacing:-.5px;margin-bottom:14px}
+.rotate-card p{line-height:1.5}
+.rotate-card .rotate-small{font-size:14px;color:#c0d7d1;margin:14px 0 20px}
+.rotate-card button{background:#ffda81;color:#173b43;box-shadow:0 4px 0 #ba9552}
+body.compact-play{width:100%;height:100dvh;overflow:hidden;overscroll-behavior:none}
+.compact-play #app-frame{
+ position:absolute;top:var(--safe-top);left:var(--safe-left);width:var(--layout-width,100vw);height:var(--layout-height,100dvh);
+ transform:scale(var(--layout-scale,1));transform-origin:top left;
+ display:flex;flex-direction:column;overflow:hidden;
+ padding:0;
+}
+.compact-play .topbar{flex:0 0 46px;min-height:0;padding:4px 10px;gap:8px;flex-wrap:nowrap;box-shadow:0 2px 0 #b3d9ba}
+.compact-play .brand{gap:5px}
+.compact-play .brand-icon{width:28px;height:28px;border-radius:8px;font-size:22px}
+.compact-play .brand strong{font-size:16px;letter-spacing:-.6px}
+.compact-play .brand small{display:none}
+.compact-play .topbar nav{order:0;flex:1;width:auto;flex-wrap:nowrap;justify-content:center;gap:2px}
+.compact-play .topbar .nav{font-size:13px;padding:8px 5px;min-height:34px}
+.compact-play .topright{gap:5px}
+.compact-play .topright .sound-btn{width:34px;height:34px;font-size:18px}
+.compact-play .profile{padding:4px 6px;height:34px;font-size:12px;max-width:112px}
+.compact-play #profile-name{display:none}
+.compact-play .coin{font-size:13px}
+.compact-play main{flex:1;min-height:0;max-width:none;width:100%;padding:6px 8px 8px;overflow:hidden;display:flex}
+.compact-play main>section:not([hidden]){flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.compact-play main>section:not(#stats-view)>.intro,.compact-play #game-view>.section-head,.compact-play .future-games,.compact-play footer{display:none}
+.compact-play .level-selector{grid-template-columns:repeat(4,minmax(0,1fr));flex:none;gap:6px;margin:0}
+.compact-play .level{min-height:0;height:35px;gap:6px;border-radius:8px;padding:3px 7px;box-shadow:none}
+.compact-play .level.selected{box-shadow:inset 0 -2px 0 #2d8656}
+.compact-play .level-symbol{height:25px;width:25px;font-size:18px;border-radius:6px}
+.compact-play .level b{font-size:13px;line-height:1.05}
+.compact-play .level small{font-size:11px;line-height:1.1}
+.compact-play .level .check{font-size:12px}
+.compact-play .play-layout{flex:1;min-height:0;grid-template-columns:minmax(0,1fr) minmax(285px,38%);gap:7px}
+.compact-play .map-card,.compact-play .control-card,.compact-play .platform-shell{border-radius:12px;box-shadow:none;min-height:0;min-width:0}
+.compact-play .map-card{display:flex;flex-direction:column}
+.compact-play .map-header{flex:none;padding:5px 8px;gap:6px;min-height:32px}
+.compact-play .map-header .map-kicker{display:none}
+.compact-play .map-header h2{font-size:16px;line-height:1.05;margin:0}
+.compact-play .map-progress{width:110px;font-size:11px}
+.compact-play .map-header .progress{height:5px;margin-top:3px}
+.compact-play .map{min-height:0;flex:1;padding:0;container-type:size;display:grid;place-items:center}
+.compact-play .board{width:100%;height:100%;max-width:none;padding:8px 10px;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:4px 0}
+.compact-play .cell{width:min(12cqw,16cqh,67px);font-size:clamp(12px,6cqh,20px);border-width:2px;box-shadow:0 2px 0 #ad9b57}
+.compact-play .cell:after{width:calc(14.28cqw - min(12cqw,16cqh,67px) + 5px);height:7px;right:calc(-14.28cqw + min(12cqw,16cqh,67px) - 3px)}
+.compact-play .cell.reverse:after{left:calc(-14.28cqw + min(12cqw,16cqh,67px) - 3px);right:auto}
+.compact-play .cell.corner:after{width:8px;height:calc(20cqh - min(12cqw,16cqh,67px) + 2px);left:calc(50% - 4px);bottom:calc(-20cqh + min(12cqw,16cqh,67px))}
+.compact-play .cell.current{box-shadow:0 0 0 3px #fff9,0 3px 0 #287b49}
+.compact-play .cell.current .token,.compact-play .travel-token{font-size:clamp(20px,12cqh,40px)}
+.compact-play .cell.current .token{top:-8px}
+.compact-play .cell.current .number{font-size:10px}
+.compact-play .cell .mini{font-size:11px;right:-2px;top:-4px}
+.compact-play .scenery{font-size:22px}
+.compact-play .map-footer{flex:none;padding:4px 6px;gap:4px;font-size:11px;flex-wrap:nowrap}
+.compact-play .legend{width:10px;height:10px}
+.compact-play .control-card{padding:6px 8px;display:flex;gap:4px}
+.compact-play .control-heading{font-size:12px;min-height:18px;flex:none}
+.compact-play .turn-tag{font-size:10px;line-height:1.15;padding:3px 6px}
+.compact-play .life-meter{margin:0;padding:3px 6px;gap:4px;border-radius:7px;min-height:22px;flex:none}
+.compact-play .life-heart{font-size:17px;min-width:14px}
+.compact-play .life-hearts{gap:2px}
+.compact-play #life-count,.compact-play #escape-life-count{font-size:11px}
+.compact-play .control-card #turn-content{min-height:0;flex:1;gap:3px;margin:0;justify-content:center}
+.compact-play .roll-result{font-size:11px;line-height:1.1}
+.compact-play .turn-outcomes{gap:4px}
+.compact-play .outcome{min-height:0;gap:1px;padding:3px 2px;border-radius:7px}
+.compact-play .outcome-label{font-size:11px;line-height:1.1}
+.compact-play .outcome-value{font-size:17px;line-height:1.05}
+.compact-play .outcome small{font-size:10px;line-height:1.05}
+.compact-play .board-clock{margin:0;gap:5px}
+.compact-play .board-clock strong{font-size:13px;min-width:28px}
+.compact-play .board-time-track{height:5px}
+.compact-play .question{font-size:27px;line-height:1.05;padding:0}
+.compact-play #turn-content:has(.question)>p{display:none}
+.compact-play .answers{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.compact-play .answer{padding:4px 2px;font-size:20px;min-height:40px;line-height:1.1;border-radius:8px;box-shadow:0 2px 0 #d6e1cb}
+.compact-play .dice{width:61px;height:61px;font-size:51px;border-radius:13px;margin:0 auto}
+.compact-play .control-card h2{font-size:19px;line-height:1.1}
+.compact-play .control-card p{font-size:12px;line-height:1.2}
+.compact-play .primary{padding:8px 10px;font-size:14px;min-height:38px;border-radius:8px}
+.compact-play .result-icon{font-size:25px;line-height:1}
+.compact-play .notice{padding:4px;font-size:12px;line-height:1.15}
+.compact-play .session-stats{padding:2px 0;border-bottom:0;flex:none}
+.compact-play .session-stats div{display:flex;justify-content:center;align-items:center;gap:3px}
+.compact-play .session-stats span{font-size:12px}
+.compact-play .session-stats b{font-size:15px}
+.compact-play .session-stats small{font-size:10px}
+.compact-play .text-btn{margin:0 auto;padding:2px 5px;font-size:12px;min-height:20px;line-height:1.2}
+.compact-play .platform-shell{flex:1;display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr) 170px}
+.compact-play .platform-hud{grid-column:1/-1;gap:10px;padding:4px 9px;grid-template-columns:1.3fr .8fr 1fr auto}
+.compact-play .platform-hud .map-kicker{font-size:10px;letter-spacing:.4px}
+.compact-play .platform-question-box,.compact-play .platform-time-box,.compact-play .platform-lives-box{gap:1px}
+.compact-play .platform-question-box strong{font-size:23px;line-height:1.05}
+.compact-play .platform-time-box strong{font-size:19px}
+.compact-play .platform-time-box .progress{height:5px;margin:2px 0 0}
+.compact-play #platform-lives,.compact-play #maze-lives{font-size:19px}
+.compact-play .platform-lives-box small{font-size:11px}
+.compact-play .platform-pause{height:32px;width:32px}
+.compact-play .platform-stage,.compact-play .escape-stage,.compact-play .maze-stage{min-width:0;min-height:0;display:grid;place-items:center;container-type:size;padding:0}
+.compact-play #platform-canvas{width:min(100cqw,225cqh);height:auto;max-width:100%;max-height:100%;object-fit:contain}
+.compact-play #escape-canvas{width:min(100cqw,214.285cqh);height:auto;max-height:100%;object-fit:contain}
+.compact-play #maze-canvas{width:min(100cqw,126.087cqh);height:auto;max-width:none;max-height:100%;object-fit:contain}
+.compact-play .platform-bottom{flex-direction:column;justify-content:center;gap:12px;padding:8px;border-left:1px solid #e0e9db}
+.compact-play .platform-controls{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.compact-play .platform-controls button{min-width:0;min-height:55px;font-size:22px;padding:5px}
+.compact-play .platform-controls .jump-control{grid-column:1/-1;min-height:54px;margin:0;font-size:17px}
+.compact-play .platform-keyboard,.compact-play .maze-keyboard{display:none}
+.compact-play .platform-world{font-size:12px;text-align:center;justify-content:center}
+.compact-play .platform-summary{flex:none;grid-template-columns:1.45fr 1fr 1fr auto;margin:0;padding:4px 7px;gap:6px;border-radius:9px}
+.compact-play .platform-summary>div{display:flex;flex-direction:row;align-items:center;gap:5px}
+.compact-play .platform-summary>div>span{font-size:12px}
+.compact-play .platform-summary strong{font-size:16px}
+.compact-play .platform-summary .progress{flex:1;height:5px;min-width:20px}
+.compact-play .platform-summary .text-btn{grid-column:auto}
+.compact-play .platform-overlay{padding:4px}
+.compact-play .platform-overlay-card{padding:8px 10px;max-width:290px;border-radius:11px}
+.compact-play .platform-overlay-card>span{font-size:24px;margin-bottom:4px}
+.compact-play .platform-overlay-card h2{font-size:18px;margin-bottom:4px}
+.compact-play .platform-overlay-card p{font-size:12px;line-height:1.2;margin-bottom:7px}
+.compact-play .platform-feedback,.compact-play .maze-feedback{top:5px;padding:5px 8px;font-size:13px}
+.compact-play .escape-room-tag{font-size:11px;padding:4px 6px}
+.compact-play .escape-map-bottom{flex:none;padding:4px 7px;font-size:11px;gap:5px;flex-wrap:nowrap}
+.compact-play .escape-map-bottom .progress{height:5px}
+.compact-play .escape-controls .control-heading .outline{width:27px;height:27px;font-size:14px}
+.compact-play .escape-lives{font-size:17px}
+.compact-play .escape-time{margin:0;padding:4px 6px;border-radius:7px}
+.compact-play .escape-time span{font-size:11px}
+.compact-play .escape-time strong{font-size:20px}
+.compact-play .escape-time .progress{height:5px;margin-top:2px}
+.compact-play .escape-question-area{min-height:0;padding:0;gap:4px;flex:1;justify-content:center}
+.compact-play #escape-question{font-size:27px}
+.compact-play .escape-question-area>.map-kicker,.compact-play .escape-instruction{display:none}
+.compact-play .escape-feedback{font-size:12px;padding:4px;line-height:1.15}
+.compact-play .maze-shell{grid-template-columns:minmax(0,1fr)}
+.compact-play .maze-play-grid{min-height:0;grid-template-columns:minmax(0,1fr) minmax(220px,32%);align-items:stretch}
+.compact-play .maze-side{min-height:0;gap:6px;padding:5px 8px;border-left:1px solid #dce7d8;border-top:0}
+.compact-play .maze-round-head{flex-direction:row;justify-content:space-between;align-items:center;gap:4px}
+.compact-play .maze-round-head .map-kicker{display:none}
+.compact-play .maze-round-head h2{font-size:14px}
+.compact-play .maze-round-head .turn-tag{margin:0}
+.compact-play .maze-controls{order:0;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,46px);gap:5px}
+.compact-play .maze-controls button[data-maze-control="up"]{grid-column:2;grid-row:1}
+.compact-play .maze-controls button[data-maze-control="left"]{grid-column:1;grid-row:2}
+.compact-play .maze-controls button[data-maze-control="down"]{grid-column:2;grid-row:2}
+.compact-play .maze-controls button[data-maze-control="right"]{grid-column:3;grid-row:2}
+.compact-play .maze-controls button{font-size:22px;border-radius:8px}
+.compact-play .maze-progress-box{padding:5px 7px;border-radius:6px}
+.compact-play .maze-progress-box>div:first-child{font-size:11px}
+.compact-play .maze-progress-box strong{font-size:14px}
+.compact-play .maze-progress-box .progress{margin:3px 0 0;height:5px}
+.compact-play #stats-view{overflow:auto!important;padding:4px;overscroll-behavior:contain}
+.compact-play .answer-toast{top:auto;bottom:8px;left:10px;right:auto;max-width:42vw;width:max-content;margin:0;padding:7px 9px;gap:6px;pointer-events:none}
+.compact-play .toast-icon{width:23px;height:23px;font-size:15px}
+.compact-play .toast-title{font-size:13px}
+.compact-play .toast-equation,.compact-play .toast-detail{font-size:11px;margin-top:2px}
+.compact-play dialog{max-height:calc(100dvh - 14px);max-width:calc(100vw - 16px);overflow:auto;padding:12px 16px}
+.compact-play dialog .dialog-head{margin-bottom:8px}
+.compact-play dialog h2{font-size:20px}
+.compact-play .victory-content,.compact-play .gameover-top,.compact-play .gameover-body{padding:8px 12px}
+.compact-play .victory-medal{height:53px;width:53px;font-size:39px;margin:0 auto 6px}
+.compact-play .victory-stats{margin:6px 0;gap:5px}
+.compact-play .victory-stats div{padding:4px}
+.compact-play .victory-stats b{font-size:20px}
+.compact-play .victory-content p,.compact-play .gameover-top p{font-size:13px;margin:4px 0;line-height:1.2}
+.compact-play .victory-content .victory-reward{margin:5px 0}
+.compact-play .gameover-icon{font-size:28px;line-height:1}
+.compact-play .gameover-body #gameover-correction{margin:5px 0;padding:4px}
+.compact-play .sound-dialog .sound-toggle{margin:8px 0;padding:5px}
+.compact-play .sound-volume-label{margin-top:5px}
+.compact-play .sound-dialog input[type=range]{margin:2px 0 5px;padding:3px 0}
+.compact-play .sound-dialog-actions{gap:5px}
+/* More comfortable targets and larger typography on tablets and full-size screens. */
+@media(min-height:560px) and (orientation:landscape){
+ .compact-play .topbar{flex-basis:58px;padding:6px 15px}
+ .compact-play .topbar .nav{font-size:15px;padding:10px 8px}
+ .compact-play .brand strong{font-size:20px}
+ .compact-play .level{height:49px;padding:5px 10px}
+ .compact-play .level b{font-size:16px}.compact-play .level small{font-size:13px}
+ .compact-play .level-symbol{height:34px;width:34px;font-size:23px}
+ .compact-play main{padding:9px 12px 10px}
+ .compact-play .play-layout{grid-template-columns:minmax(0,1fr) minmax(320px,37%)}
+ .compact-play .control-card{padding:12px;gap:7px}
+ .compact-play .control-card #turn-content{gap:9px}
+ .compact-play .map-header{padding:10px 13px}
+ .compact-play .map-header h2{font-size:22px}
+ .compact-play .map-footer{font-size:13px;padding:7px}
+ .compact-play .outcome{padding:9px;gap:4px}.compact-play .outcome-value{font-size:23px}
+ .compact-play .question,.compact-play #escape-question{font-size:38px}
+ .compact-play .answers{grid-template-columns:repeat(2,1fr);gap:8px}
+ .compact-play .answer{min-height:54px;font-size:25px}
+ .compact-play .life-heart,.compact-play .escape-lives,.compact-play #platform-lives,.compact-play #maze-lives{font-size:25px}
+ .compact-play .session-stats b{font-size:21px}.compact-play .session-stats small{font-size:12px}
+ .compact-play .platform-shell{grid-template-columns:minmax(0,1fr) 220px}
+ .compact-play .maze-shell{grid-template-columns:minmax(0,1fr)}
+ .compact-play .platform-hud{padding:10px 16px}
+ .compact-play .platform-question-box strong{font-size:30px}
+ .compact-play .platform-controls button{min-height:70px}
+ .compact-play .maze-controls{grid-template-columns:repeat(3,74px);grid-template-rows:repeat(2,65px);gap:8px}
+ .compact-play .maze-side{gap:12px;padding:12px}
+ .compact-play .platform-overlay-card{padding:15px;max-width:330px}
+ .compact-play .platform-overlay-card h2{font-size:23px}
+ .compact-play .platform-overlay-card p{font-size:15px}
+ .compact-play .platform-overlay-card>span{font-size:35px}
+}
+/* Avoid horizontal overflow in the navigation on short phones. */
+html:has(body.compact-play){overflow:hidden;overscroll-behavior:none}
+.compact-play .topbar .brand{flex:none}
+.compact-play .topbar nav{min-width:0}
+.compact-play .topright{flex:none}
+.compact-play .profile{width:34px;min-width:34px;justify-content:center;padding:2px}
+.compact-play .profile span:last-child{display:none}
+@media(max-width:1100px), (max-height:559px){
+ .compact-play .brand strong span{display:none}
+ .compact-play .brand strong{font-size:15px}
+ .compact-play .topbar .nav{font-size:12px;padding:7px 4px}
+}
+.compact-play #compact-help-btn{display:grid;place-items:center;width:25px;height:25px;min-width:25px;font-size:15px;margin-left:3px}
+#compact-help-btn{display:none}
