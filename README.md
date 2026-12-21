@@ -1,46 +1,20 @@
-TABUADA ADVENTURES — MVP 1.1 (versão 15 responsiva)
-==================================================
+# Tabuada Adventures — versão 18
+Jogo educativo de multiplicação em HTML, CSS e JavaScript, sem banco de dados ou dependências externas.
 
-Versão publicada em 21/12/2026.
-Inclui Trilha, Plataforma, Escape Room e Labirinto.
+## Jogar
+- Trilha da Tabuada: lance o dado e responda antes de 10 segundos.
+- Plataforma: mova o personagem e encontre a resposta correta.
+- Escape Room: resolva multiplicações para abrir as salas.
+- Labirinto: encontre a resposta correta antes que o tempo se esgote.
+- Loja: use moedas do jogo para desbloquear personagens e cenários.
+- Missões e conquistas: complete desafios diários e colecione medalhas.
 
-EXECUÇÃO LOCAL
-1. Extraia todos os arquivos do ZIP.
-2. Abra a pasta no VS Code e utilize a extensão Live Server,
-   ou abra o terminal na pasta que contém index.html e execute:
-      python -m http.server 8000
-   No Windows, se necessário: py -m http.server 8000
-3. Abra http://localhost:8000 no navegador.
+## Publicar no GitHub Pages
+1. Extraia o ZIP. O arquivo index.html deve ficar na raiz da pasta que o GitHub Pages serve, junto às pastas css e js.
+2. Atualize os arquivos do repositório, mantendo os caminhos relativos. Não coloque uma pasta intermediária entre o index.html e a raiz publicada.
+3. Faça o commit e aguarde o GitHub Pages concluir o deploy.
+4. Acesse https://dlantunes.github.io/tabuada-adventures/ e recarregue a página.
 
-O projeto usa ES Modules: não abra index.html por duplo clique.
-Não é necessário npm, banco de dados nem internet.
+Não é necessário npm, build, servidor de aplicação ou banco de dados. Para testes locais, use um servidor HTTP estático (por exemplo, uma extensão Live Server ou python -m http.server 8000) e abra o endereço local servido.
 
-MODO HORIZONTAL
-Em celulares e tablets, o modo compacto é ativado automaticamente.
-Gire o dispositivo para a horizontal. O cronômetro é pausado
-quando a orientação vertical exige a rotação.
-No computador, use o botão de tela cheia (entre Meu progresso e Som).
-O suporte à tela cheia nativa varia de acordo com o navegador.
-O modo compacto foi conferido em telas simuladas de 667x300,
-844x390 e 1024x600 pixels.
-
-ÁUDIO
-Todos os efeitos e a trilha adaptativa são sintetizados em JavaScript,
-usando a Web Audio API (js/core/audio.js), sem MP3 externos.
-Interaja com o jogo para ativar os sons; ajuste os volumes no botão Som.
-
-ARMAZENAMENTO
-Perfis, progresso e preferências são salvos no localStorage.
-O progresso do endereço hospedado não é transferido automaticamente
-para localhost.
-
-ARQUIVOS
-index.html: interface
-css/style.css: estilos e animações
-css/landscape.css: layout horizontal responsivo
-js/app.js: aplicação principal
-js/core/: matemática, armazenamento, áudio e orientação
-js/games/: motores e controles dos quatro jogos
-
-Código da aplicação copiado sem alterações da versão publicada.
-O ZIP de backup da versão 14 permanece separado.
+O progresso é armazenado localmente por perfil, na chave tabuada-adventures-v1. A atualização preserva os dados existentes no mesmo navegador e origem, desde que o armazenamento local não tenha sido limpo. Os dados não são sincronizados entre dispositivos. As músicas e os efeitos são sintetizados em JavaScript pelo Web Audio API; não há arquivos de áudio externos.
