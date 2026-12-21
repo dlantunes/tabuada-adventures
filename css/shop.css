@@ -1,0 +1,118 @@
+/* Reward shop — matching the adventure game's original green and gold palette. */
+.shop-view{display:flex;flex-direction:column;gap:18px}
+.shop-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.shop-heading h1{margin:0 0 5px}
+.shop-heading p{color:#607a71;line-height:1.35}
+.shop-balance{display:flex;align-items:center;gap:12px;background:#fff3d7;border:1px solid #e9d29c;padding:12px 18px;border-radius:16px;flex:none}
+.shop-balance>span{font-size:34px}
+.shop-balance small{display:block;font-weight:700;color:#8b6b32;font-size:13px}
+.shop-balance strong{color:#78551d;font-size:27px;line-height:1.2;font-variant-numeric:tabular-nums}
+.shop-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.shop-tabs{display:flex;gap:6px;background:#e4ede1;padding:4px;border-radius:13px}
+.shop-tabs button{padding:11px 17px;border-radius:10px;background:transparent;color:#526e5d;font-size:16px;font-weight:750}
+.shop-tabs button[aria-pressed=true]{background:white;color:#276b49;box-shadow:0 2px 4px #3158421c}
+.shop-owned{display:flex;gap:8px;align-items:center;white-space:nowrap;font-size:15px;font-weight:700;color:#526e5d}
+.shop-owned input{width:19px;height:19px;accent-color:#2a8056}
+.shop-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:stretch}
+.shop-card{position:relative;background:white;border:1px solid #dae5d7;border-radius:17px;padding:10px;box-shadow:0 4px 0 #e2e9dd;display:flex;flex-direction:column;min-width:0;gap:10px}
+.shop-card.equipped{border:2px solid #509964;padding:9px}
+.shop-art{position:relative;isolation:isolate;overflow:hidden;border-radius:12px;height:166px;display:grid;place-items:center;flex:none}
+.hero-art{background:radial-gradient(ellipse at 50% 55%,#fff9eb 0,transparent 46%),linear-gradient(145deg,#f9e7ba,#ecc878)}
+.hero-1{background:radial-gradient(ellipse at 50% 55%,#fff9f5 0,transparent 46%),linear-gradient(145deg,#f2e1e8,#dcb9d6)}
+.hero-2{background:radial-gradient(ellipse at 50% 55%,#fff9eb 0,transparent 46%),linear-gradient(145deg,#f2e2c2,#dfba80)}
+.hero-3{background:radial-gradient(ellipse at 50% 55%,#f0f7ff 0,transparent 46%),linear-gradient(145deg,#d4e3ef,#9fb7d0)}
+.hero-4{background:radial-gradient(ellipse at 50% 55%,#fff6e2 0,transparent 46%),linear-gradient(145deg,#ecdcc5,#d8b897)}
+.hero-5{background:radial-gradient(ellipse at 50% 55%,#fff9e5 0,transparent 46%),linear-gradient(145deg,#ffedb9,#e5be63)}
+.hero-art::after{content:'';position:absolute;bottom:12%;left:30%;right:30%;height:14%;border-radius:50%;background:#253d3520;z-index:-1}
+.shop-hero{font-size:85px;line-height:1;filter:drop-shadow(0 5px 2px #273b3740);transform:translateY(-4px)}
+.shop-art-shine{position:absolute;top:12%;right:16%;font-size:25px;color:#fff8}
+.scene-art{background:linear-gradient(145deg,var(--art-a),var(--art-b))}
+.scene-art::before,.scene-art::after{content:'';position:absolute;bottom:-20%;height:58%;width:76%;border-radius:50% 50% 0 0;background:var(--art-c);opacity:.85;z-index:-1}
+.scene-art::before{left:-20%;transform:rotate(10deg)}.scene-art::after{right:-32%;transform:rotate(-16deg)}
+.shop-art-sun{position:absolute;font-size:31px;color:#fff6c7;top:4%;right:9%}
+.shop-art-deco{position:absolute;font-size:37px;filter:drop-shadow(0 2px 0 #416a5733);z-index:2}
+.deco-one{left:12%;bottom:11%}.deco-two{left:45%;bottom:9%;font-size:24px}.deco-three{right:5%;bottom:12%}
+.shop-art-path{position:absolute;bottom:6%;height:24%;width:135%;background:var(--art-river);transform:rotate(-18deg);border-radius:35%;box-shadow:0 0 0 5px #ffffff55}
+.shop-item-state{position:absolute;top:16px;left:16px;background:#226b49;color:#fff;padding:5px 8px;border-radius:7px;font-size:12px;font-weight:800;z-index:3}
+.shop-item-state.owned{background:#eff6e8e8;color:#226b49}
+.shop-info{padding:0 3px;flex:1}
+.shop-info h2{font-size:20px;line-height:1.1;letter-spacing:-.4px;margin-bottom:5px}
+.shop-info p{font-size:14px;line-height:1.35;color:#6a8073}
+.shop-card-foot{display:flex;flex-direction:column;gap:7px}
+.shop-price{color:#866523;font-size:16px;font-weight:800;align-self:center}
+.shop-action{background:#2a8056;color:white;border-radius:10px;font-size:15px;font-weight:800;min-height:43px;padding:8px;width:100%;box-shadow:0 3px 0 #1d5a3d}
+.shop-action.equip-action{background:#edf5e7;color:#2c7250;border:1px solid #b9d5b8;box-shadow:0 2px 0 #d0e3c9}
+.shop-action:disabled{background:#e6ebe1;color:#5b7763;opacity:1;box-shadow:none}
+.shop-bottom{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.shop-status{color:#55765e;font-size:14px;font-weight:650;line-height:1.25}
+.shop-pages{display:flex;align-items:center;gap:10px;color:#526e5d;font-weight:750;white-space:nowrap;flex:none}
+.shop-pages button{width:37px;height:35px;border:1px solid #d4e3d0;background:white;color:#26744d;border-radius:9px;font-size:24px;line-height:1}
+.shop-confirm-art .shop-art{height:100px;width:100%;margin:0 0 12px}
+.shop-confirm-art .shop-hero{font-size:56px}
+.shop-confirm p{line-height:1.45;color:#526e5d}
+.shop-confirm .shop-confirm-balance{font-weight:800;color:#856122;margin:8px 0 14px}
+.shop-confirm-actions{display:flex;align-items:center;gap:10px}
+.shop-confirm-actions .text-btn{margin:0}
+.shop-confirm-actions .primary{flex:1}
+/* Cosmetics on the original board, with scenery and color changed without moving cells. */
+.map[data-scene]:not([data-scene=classic]){background:radial-gradient(ellipse at 20% 25%,var(--scene-a) 0,transparent 58%),linear-gradient(155deg,var(--scene-b),var(--scene-a))}
+.map[data-scene]:not([data-scene=classic]) .river{background:var(--scene-river);box-shadow:0 0 0 8px var(--scene-c),0 0 0 14px #ffffff28}
+.map[data-scene]:not([data-scene=classic]) .mountain{background:var(--scene-c);opacity:.65}
+.map[data-scene=space] .cloud{opacity:.18}
+@media(max-width:900px){.shop-grid{gap:9px}.shop-art{height:125px}.shop-hero{font-size:70px}.shop-card{padding:8px}.shop-card.equipped{padding:7px}.shop-info h2{font-size:17px}.shop-info p{font-size:13px}}
+@media(max-width:700px){.shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.shop-heading h1{font-size:27px}.shop-heading p{font-size:13px}.shop-balance{padding:8px}.shop-balance>span{font-size:21px}.shop-balance strong{font-size:20px}.shop-tabs button{font-size:13px;padding:8px}.shop-owned{font-size:12px}}
+.compact-play .shop-view:not([hidden]){gap:6px}
+.compact-play .shop-heading{flex:none;gap:8px}
+.compact-play .shop-heading h1{font-size:24px;margin:0}
+.compact-play .shop-heading p{font-size:12px}
+.compact-play .shop-balance{padding:4px 9px;gap:7px;border-radius:9px}
+.compact-play .shop-balance>span{font-size:24px}.compact-play .shop-balance small{font-size:10px}.compact-play .shop-balance strong{font-size:19px}
+.compact-play .shop-toolbar{flex:none}
+.compact-play .shop-tabs{padding:2px;gap:3px;border-radius:8px}
+.compact-play .shop-tabs button{font-size:13px;padding:6px 10px}
+.compact-play .shop-owned{font-size:12px}
+.compact-play .shop-grid{grid-template-columns:repeat(4,minmax(0,1fr));min-height:0;flex:1;gap:7px;align-items:stretch}
+.compact-play .shop-card{min-height:0;padding:6px;gap:4px;border-radius:10px}
+.compact-play .shop-card.equipped{padding:5px}
+.compact-play .shop-art{flex:1;min-height:65px;height:auto;border-radius:7px}
+.compact-play .shop-hero{font-size:clamp(35px,12vh,75px)}
+.compact-play .shop-info{flex:none;padding:0 1px}
+.compact-play .shop-info h2{font-size:15px;margin-bottom:2px}
+.compact-play .shop-info p{font-size:11px;line-height:1.2}
+.compact-play .shop-card-foot{flex-direction:row;align-items:center;gap:4px}
+.compact-play .shop-price{font-size:11px;white-space:nowrap}
+.compact-play .shop-action{flex:1;min-height:32px;padding:4px;font-size:12px;border-radius:7px}
+.compact-play .shop-item-state{top:9px;left:9px;font-size:9px;padding:3px 4px}
+.compact-play .shop-bottom{flex:none;margin-top:0}
+.compact-play .shop-status{font-size:12px}
+.compact-play .shop-pages button{width:30px;height:27px}
+.compact-play .shop-pages{font-size:12px;gap:5px}
+.compact-play .shop-confirm-art .shop-art{height:64px;min-height:64px}
+.compact-play .shop-confirm-art .shop-hero{font-size:44px}
+.compact-play .shop-confirm p{font-size:13px}
+@media(max-width:1100px),(max-height:559px){.compact-play .full-progress-label{display:none}}
+@media(min-height:560px) and (orientation:landscape){
+ .compact-play .shop-grid{gap:12px}
+ .compact-play .shop-heading h1{font-size:32px}
+ .compact-play .shop-heading p{font-size:15px}
+ .compact-play .shop-card{padding:10px;gap:10px}
+ .compact-play .shop-card.equipped{padding:9px}
+ .compact-play .shop-hero{font-size:95px}
+ .compact-play .shop-info h2{font-size:20px}
+ .compact-play .shop-info p{font-size:14px}
+ .compact-play .shop-price{font-size:15px}
+ .compact-play .shop-action{font-size:15px;min-height:44px}
+ .compact-play .shop-item-state{font-size:12px}
+ .compact-play .shop-tabs button{font-size:16px;padding:10px 16px}
+}
+/* Accommodate the new navigation item without pushing the desktop profile off screen. */
+@media(min-width:1281px){
+ body:not(.compact-play) .topbar{padding-inline:max(18px,calc((100% - 1380px)/2));gap:12px}
+ body:not(.compact-play) .topbar .nav{padding:9px 8px;font-size:14px}
+ body:not(.compact-play) .topright{gap:8px}
+ body:not(.compact-play) .profile{max-width:150px}
+}
+@media(min-width:1201px) and (max-width:1280px){
+ body:not(.compact-play) .topbar{flex-wrap:wrap;padding:12px 18px}
+ body:not(.compact-play) .topbar nav{order:3;width:100%;justify-content:center;flex-wrap:wrap}
+}
