@@ -30,7 +30,7 @@ export function setupPWA({onOpen=()=>{},onUpdate=()=>{}}={}){
   upgrade.disabled=updating;
   upgrade.textContent=updating?'Atualizando…':'Atualizar aplicativo';
  }
- function open(){onOpen();render();if(!dialog.open)dialog.showModal();checkOffline();}
+ function open(){onOpen();render();if(!dialog.open)dialog.showModal();checkOffline();if(navigator.onLine)registration?.update().catch(()=>{});}
  $('pwa-btn').onclick=open;$('pwa-rotate-btn').onclick=open;
  window.addEventListener('beforeinstallprompt',event=>{
   event.preventDefault();promptEvent=event;installationMessage='';render();
@@ -72,6 +72,7 @@ export function setupPWA({onOpen=()=>{},onUpdate=()=>{}}={}){
  };
  window.addEventListener('online',()=>{render();checkOffline();registration?.update().catch(()=>{});});
  window.addEventListener('offline',()=>{render();checkOffline();});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator.onLine)registration?.update().catch(()=>{});});
  if(!supported){offlineState='unsupported';render();return;}
  navigator.serviceWorker.addEventListener('controllerchange',()=>{
   if(updating){window.location.reload();return;}

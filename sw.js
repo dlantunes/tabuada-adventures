@@ -1,11 +1,13 @@
-/* Tabuada Adventures v20-beta2: scope-relative, atomic app-shell cache. */
+/* Tabuada Adventures v25-libras-auto: scope-relative, atomic app-shell cache. */
 // Increment the cache version whenever any precached file changes.
-const VERSION='v20-beta2';
+const VERSION='v25-libras-auto';
 const SCOPE=self.registration.scope;
 const PREFIX='tabuada-adventures:'+SCOPE+':';
 const CACHE=PREFIX+VERSION;
 const FILES=[
  "css/landscape.css",
+ "css/libras.css",
+ "js/core/libras-guide.js",
  "css/pwa.css",
  "css/rewards.css",
  "css/shop.css",

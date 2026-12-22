@@ -1,3 +1,4 @@
+import {setupLibrasGuide} from './core/libras-guide.js';
 import {setupPWA} from './core/pwa.js';
 import {dateKey,missionStatus,MEDALS} from './core/rewards.js';
 import {createRewards} from './core/rewards-ui.js';
@@ -105,8 +106,10 @@ async function playAnswer(value){
   await animateMovement({map,board:$('board'),from,to:g.pos,avatar:p.avatar,update:pos=>{updatePosition(pos);if(f.moved)playSound('step');}});
  }finally{
   setBusy(false);refresh();
-  if(g.phase==='won'){hideAnswerToast();playSound('victory');showVictory(g,p);}
-  else if(g.phase==='lost'){hideAnswerToast();playSound('lost',1.2);showGameOver(g);}
+  if(g.phase==='won'||g.phase==='lost'){
+   const finish=()=>{hideAnswerToast();if(g.phase==='won'){playSound('victory');showVictory(g,p);}else if(g.phase==='lost'){playSound('lost',1.2);showGameOver(g);}};
+   if(librasDialog.open)librasDialog.addEventListener('close',finish,{once:true});else finish();
+  }
  }
 }
 function showVictory(g,p){
@@ -178,6 +181,35 @@ $('music-volume').oninput=e=>{configureSound({musicVolume:Number(e.target.value)
 installGameTouchProtection();
 attachSoundUnlock();renderSoundSettings();
 setupPWA({onOpen:()=>{if(view==='platform')platform.pause();if(view==='escape')escape.pause();if(view==='maze')maze.pause();persist();},onUpdate:persist});
+// Keep the translator in a separate help surface, outside the live game controls.
+const librasDialog=$('libras-dialog'),librasGuide=setupLibrasGuide();
+let librasReturnFocus=null;
+function openLibras(){
+ if(librasDialog.open)return;
+ if(view==='platform')platform.pause();
+ if(view==='escape')escape.pause();
+ if(view==='maze')maze.pause();
+ persist();
+ const topics={game:'Trilha da Tabuada',platform:'Plataforma',escape:'Escape Room',maze:'Labirinto',shop:'Loja',rewards:'Missões e conquistas',stats:'Meu progresso'};
+ $('libras-title').textContent='Libras · '+(topics[view]||'Ajuda');
+ librasReturnFocus=document.activeElement;
+ librasGuide.select(view);
+ document.body.classList.add('libras-active');
+ $('app-frame').inert=true;$('rotate-notice').inert=true;
+ librasDialog.show();
+ librasDialog.querySelector('.close').focus();
+ librasGuide.open();
+}
+$('libras-btn').onclick=$('libras-rotate-btn').onclick=openLibras;
+librasDialog.addEventListener('close',()=>{
+ librasGuide.close();
+ document.body.classList.remove('libras-active');
+ $('app-frame').inert=isOrientationBlocked();$('rotate-notice').inert=false;
+ if(librasReturnFocus?.isConnected&&!librasReturnFocus.closest('[inert]'))librasReturnFocus.focus();
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&librasDialog.open){e.preventDefault();librasDialog.close();}
+});
 setupLandscape({onPortrait:()=>{if(view==='platform')platform.pause();if(view==='escape')escape.pause();if(view==='maze')maze.pause();}});
 $('profile-btn').onclick=()=>{if(view==='platform')platform.pause();if(view==='escape')escape.pause();if(view==='maze')maze.pause();renderProfiles();$('profile-dialog').showModal()};
 $('profile-form').addEventListener('submit',e=>{e.preventDefault();const name=$('new-name').value.trim();if(!name)return;const p=newProfile(name,chosen);state.profiles.push(p);state.active=p.id;$('new-name').value='';$('profile-dialog').close();refresh()});

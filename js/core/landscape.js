@@ -24,7 +24,7 @@ export function setupLandscape({onPortrait=()=>{}}={}){
   $('rotate-fullscreen').textContent=needsStart?'Iniciar em tela cheia':'Entrar em tela cheia';
   document.body.classList.toggle('compact-play',compact);
   document.body.classList.toggle('orientation-blocked',blocked);
-  notice.hidden=!blocked;frame.inert=blocked;
+  notice.hidden=!blocked;frame.inert=blocked||Boolean($('libras-dialog')?.open);
   if(compact){
    const vp=window.visualViewport;
    const vw=Math.max(1,Math.min(w,vp?.width||w)),vh=Math.max(1,Math.min(h,vp?.height||h));

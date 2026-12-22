@@ -7,7 +7,6 @@ const palettes=[
  {outer:'#d6e4ed',path:'#e8ecdf',line:'#c7d4c6',wall:'#568795',edge:'#356777',leaf:'#7daaba'},
  {outer:'#f0e3c6',path:'#fff0cc',line:'#e6cf99',wall:'#a07c42',edge:'#795e35',leaf:'#c6a45e'}
 ];
-const center=i=>{const c=mazeCoordinates(i);return {x:PAD+c.x*CELL+CELL/2,y:PAD+c.y*CELL+CELL/2};};
 function round(c,x,y,w,h,r,color,stroke){c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=color;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke();}}
 function ellipse(c,x,y,rx,ry,color){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=color;c.fill();}
 function wall(c,x1,y1,x2,y2,p){
@@ -18,14 +17,22 @@ function wall(c,x1,y1,x2,y2,p){
 export function drawMaze(canvas,g,level,avatar,move,now,preview,scene=null){
  const c=canvas.getContext('2d');if(!c)return;const m=g.maze||preview,p=scene?.maze||palettes[level]||palettes[0];if(!m)return;
  const stage=canvas.parentElement;if(stage&&stage.style.getPropertyValue('--maze-outer')!==p.outer)stage.style.setProperty('--maze-outer',p.outer);
- c.setTransform(canvas.width/MAZE_W,0,0,canvas.height/MAZE_H,0,0);
- round(c,0,0,MAZE_W,MAZE_H,0,p.outer);round(c,PAD-6,PAD-6,CELL*MAZE_COLS+12,CELL*MAZE_ROWS+12,12,p.path,p.line);
- for(let i=0;i<m.walls.length;i++){const a=mazeCoordinates(i),x=PAD+a.x*CELL,y=PAD+a.y*CELL;
-  if((a.x+a.y)%2===0)round(c,x+1,y+1,CELL-2,CELL-2,5,'#ffffff11');
-  if(i===m.start){round(c,x+16,y+16,CELL-32,CELL-32,11,'#d9e8b1');ellipse(c,x+CELL/2,y+CELL/2,7,7,'#83a66368');}
-  const bits=m.walls[i];if(bits&1)wall(c,x,y,x+CELL,y,p);if(bits&8)wall(c,x,y,x,y+CELL,p);
-  if(a.x===MAZE_COLS-1&&bits&2)wall(c,x+CELL,y,x+CELL,y+CELL,p);
-  if(a.y===MAZE_ROWS-1&&bits&4)wall(c,x,y+CELL,x+CELL,y+CELL,p);
+ // On wide mobile screens widen only the horizontal corridors, not the
+ // pieces or the maze topology. Draw in display-proportional coordinates.
+ const compact=document.body.classList.contains('compact-play');
+ const pad=compact?14:PAD,worldH=MAZE_ROWS*CELL+pad*2;
+ const displayRatio=(canvas.clientWidth&&canvas.clientHeight)?canvas.clientWidth/canvas.clientHeight:MAZE_W/MAZE_H;
+ const worldW=compact?Math.max(worldH*1.24,worldH*displayRatio):MAZE_W;
+ const cellX=(worldW-pad*2)/MAZE_COLS;
+ const center=i=>{const a=mazeCoordinates(i);return {x:pad+a.x*cellX+cellX/2,y:pad+a.y*CELL+CELL/2};};
+ c.setTransform(canvas.width/worldW,0,0,canvas.height/worldH,0,0);
+ round(c,0,0,worldW,worldH,0,p.outer);round(c,pad-6,pad-6,cellX*MAZE_COLS+12,CELL*MAZE_ROWS+12,12,p.path,p.line);
+ for(let i=0;i<m.walls.length;i++){const a=mazeCoordinates(i),x=pad+a.x*cellX,y=pad+a.y*CELL;
+  if((a.x+a.y)%2===0)round(c,x+1,y+1,cellX-2,CELL-2,5,'#ffffff11');
+  if(i===m.start){round(c,x+16,y+16,cellX-32,CELL-32,11,'#d9e8b1');ellipse(c,x+cellX/2,y+CELL/2,7,7,'#83a66368');}
+  const bits=m.walls[i];if(bits&1)wall(c,x,y,x+cellX,y,p);if(bits&8)wall(c,x,y,x,y+CELL,p);
+  if(a.x===MAZE_COLS-1&&bits&2)wall(c,x+cellX,y,x+cellX,y+CELL,p);
+  if(a.y===MAZE_ROWS-1&&bits&4)wall(c,x,y+CELL,x+cellX,y+CELL,p);
  }
  if(g.question){
   for(const t of m.tokens){const {x,y}=center(t.cell),selected=g.feedback?.value===t.value&&g.phase==='between';
@@ -34,7 +41,7 @@ export function drawMaze(canvas,g,level,avatar,move,now,preview,scene=null){
    ellipse(c,x,y,27,27,reveal?'#328b53':wrong?'#ba6048':'#b98d38');
    ellipse(c,x,y-2,24,24,reveal?'#b5e2a1':wrong?'#f5b6a3':'#ffe190');
    ellipse(c,x-8,y-12,7,3,'#ffffff60');
-   c.fillStyle='#4c3a25';c.font='900 '+(t.value>=100?'26':'32')+'px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(String(t.value),x,y+1);
+   c.fillStyle='#4c3a25';c.font='900 '+(t.value>=100?(compact?'28':'26'):(compact?'34':'32'))+'px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(String(t.value),x,y+1);
   }
  }
  let pos=center(g.player??m.start);

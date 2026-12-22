@@ -12,8 +12,10 @@
   background:linear-gradient(180deg,var(--touch-sky,#bce8f5) 0%,var(--touch-sky,#bce8f5) 15%,var(--touch-horizon,#dcecc8) 70%,var(--touch-grass,#a9ce89) 80%,var(--touch-soil,#a1c477) 84%);
 }
 .compact-play #platform-canvas {
-  width:min(calc(100cqw - var(--left-lane) - var(--right-lane)),225cqh);
-  height:auto;max-height:100%;max-width:100%;
+  --playable-width:calc(100cqw - var(--left-lane) - var(--right-lane));
+  width:min(var(--playable-width),280cqh);
+  height:min(100cqh,calc(var(--playable-width) / 2.25));
+  aspect-ratio:auto;object-fit:fill;max-height:100%;max-width:100%;
   /* Centre inside the lane rather than at the midpoint of asymmetric controls. */
   transform:translateX(calc((var(--left-lane) - var(--right-lane))/2));
 }
@@ -73,8 +75,10 @@
   background:var(--maze-outer,#d9ecc8);
 }
 .compact-play #maze-canvas {
-  width:min(calc(100cqw - var(--maze-left) - var(--maze-right)),126.087cqh);
-  max-width:100%;max-height:100%;height:auto;
+  --maze-playable-width:calc(100cqw - var(--maze-left) - var(--maze-right));
+  width:min(var(--maze-playable-width),205cqh);
+  height:min(100cqh,calc(var(--maze-playable-width) / 1.26087));
+  aspect-ratio:auto;object-fit:fill;max-width:100%;max-height:100%;
   transform:translateX(calc((var(--maze-left) - var(--maze-right))/2));
 }
 .compact-play #maze-view .maze-side {
