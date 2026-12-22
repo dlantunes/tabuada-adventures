@@ -2,14 +2,17 @@
 const KEY='tabuada-audio-v1',DEFAULTS={enabled:true,volume:45,musicVolume:40};
 const clamp=n=>Math.min(100,Math.max(0,Number.isFinite(Number(n))?Number(n):DEFAULTS.volume));
 function loadPreferences(){try{const p=JSON.parse(localStorage.getItem(KEY));return {enabled:p?.enabled!==false,volume:clamp(p?.volume??DEFAULTS.volume),musicVolume:clamp(p?.musicVolume??DEFAULTS.musicVolume)};}catch{return {...DEFAULTS};}}
-let preferences=loadPreferences(),ctx=null,master=null,musicBus=null,noiseBuffer=null,resuming=null;
+let preferences=loadPreferences(),ctx=null,master=null,musicBus=null,outputCompressor=null,noiseBuffer=null,resuming=null;
 const lastPlayed=new Map(),timerState=new WeakMap();
+const owns=(object,key)=>Object.prototype.hasOwnProperty.call(object,key);
 const limit={step:155,timer:300,dice:550,jump:130,correct:120,wrong:120,coin:100,door:250,start:150,victory:400,lost:400,life:100,timeout:150};
 export const soundPreferences=()=>({...preferences});
 export const soundSupported=()=>typeof (globalThis.AudioContext||globalThis.webkitAudioContext)==='function';
 function setGain(){
  if(!master||!ctx)return;
- const value=preferences.enabled?preferences.volume/100*.62:0;
+ // Amplify effects at the same saved slider position. The shared compressor
+ // protects against excessive peaks when effects and music overlap.
+ const value=preferences.enabled?preferences.volume/100*(outputCompressor?1.65:1.10):0;
  try{master.gain.setTargetAtTime(value,ctx.currentTime,.025);}catch{master.gain.value=value;}
  updateMusicGain();
 }
@@ -18,14 +21,40 @@ export function configureSound(patch={}){
  try{localStorage.setItem(KEY,JSON.stringify(preferences));}catch{}
  setGain();return soundPreferences();
 }
-export function unlockSound(){
+export function unlockSound({gesture=false}={}){
  if(!preferences.enabled||(!preferences.volume&&!preferences.musicVolume)||!soundSupported())return Promise.resolve(false);
  try{
-  if(!ctx){const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;ctx=new Audio();master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination);musicBus=ctx.createGain();musicBus.gain.value=0;musicBus.connect(ctx.destination);setGain();}
+  // Mobile browsers can reject or leave resume() pending until a completed touch.
+  // Never create a new context from a timer before the first real interaction.
+  if(!ctx||ctx.state==='closed'){
+   if(!gesture&&globalThis.navigator?.userActivation?.isActive===false)return Promise.resolve(false);
+   const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;
+   ctx=new Audio();
+   outputCompressor=null;
+   let output=ctx.destination;
+   if(typeof ctx.createDynamicsCompressor==='function'){
+    try{
+     const compressor=ctx.createDynamicsCompressor();
+     compressor.threshold.value=-9;compressor.knee.value=6;compressor.ratio.value=16;
+     compressor.attack.value=.003;compressor.release.value=.14;
+     compressor.connect(ctx.destination);outputCompressor=compressor;output=compressor;
+    }catch{/* Older implementations retain a conservative gain. */}
+   }
+   master=ctx.createGain();master.gain.value=0;master.connect(output);
+   musicBus=ctx.createGain();musicBus.gain.value=0;musicBus.connect(output);
+   noiseBuffer=null;nextBeat=0;duckUntil=0;resuming=null;setGain();
+  }
   if(ctx.state==='running')return Promise.resolve(true);
-  if(ctx.state==='closed')return Promise.resolve(false);
-  if(!resuming)resuming=Promise.resolve(ctx.resume()).then(()=>ctx.state==='running').catch(()=>false).finally(()=>{resuming=null;});
-  return resuming;
+  if(resuming&&!gesture)return resuming;
+  const current=ctx;
+  // Call resume synchronously inside every eligible gesture, even if an earlier
+  // attempt is pending. Bound each wait so blocked effects cannot queue forever.
+  let timeout;
+  const attempt=Promise.race([
+   Promise.resolve(current.resume()).then(()=>current===ctx&&current.state==='running').catch(()=>false),
+   new Promise(resolve=>{timeout=setTimeout(()=>resolve(false),900);})
+  ]).finally(()=>{clearTimeout(timeout);if(resuming===attempt)resuming=null;});
+  resuming=attempt;return attempt;
  }catch{return Promise.resolve(false);}
 }
 function osc(at,freq,duration,volume=.13,type='sine',end=freq,bus=master){
@@ -68,11 +97,11 @@ const hz=n=>440*2**((n-69)/12);
 function musicAllowed(){return preferences.enabled&&preferences.musicVolume>0&&musicRunning&&!globalThis.document?.hidden&&!globalThis.document?.body?.classList.contains('orientation-blocked')&&!globalThis.document?.querySelector?.('dialog[open]');}
 function updateMusicGain(){
  if(!musicBus||!ctx)return;
- const volume=musicAllowed()?preferences.musicVolume/100*.5*(ctx.currentTime<duckUntil ? .30 : 1):0;
+ const volume=musicAllowed()?preferences.musicVolume/100*(outputCompressor?1.5:0.9)*(ctx.currentTime<duckUntil ? .30 : 1):0;
  musicBus.gain.setTargetAtTime(volume,ctx.currentTime,.06);
 }
 export function setMusicScene(mode,playing=true,remaining=null,duration=10){
- if(!Object.hasOwn(musicPatterns,mode))playing=false;
+ if(!owns(musicPatterns,mode))playing=false;
  if(scene!==mode){scene=mode;musicStep=0;nextBeat=0;}
  musicRunning=playing;pressure=remaining===null?0:Math.max(0,Math.min(1,1-remaining/Math.max(1,duration)));
 }
@@ -111,7 +140,7 @@ function synth(name,at){
  }
 }
 export function playSound(name,delay=0){
- if(!preferences.enabled||!preferences.volume||!soundSupported()||globalThis.document?.hidden||!Object.hasOwn(limit,name))return false;
+ if(!preferences.enabled||!preferences.volume||!soundSupported()||globalThis.document?.hidden||!owns(limit,name))return false;
  const now=globalThis.performance?.now?.()??Date.now();if(now-(lastPlayed.get(name)??-Infinity)<limit[name])return false;
  lastPlayed.set(name,now);
  const run=()=>{if(!preferences.enabled||!preferences.volume||ctx?.state!=='running'||globalThis.document?.hidden)return;try{if(['wrong','timeout','correct','victory','lost','door'].includes(name)){duckUntil=Math.max(duckUntil,ctx.currentTime+delay+(['wrong','timeout','victory'].includes(name)?1.2:.7));updateMusicGain();}synth(name,ctx.currentTime+.012+Math.max(0,delay));}catch{/* Audio must never stop a game. */}};
@@ -131,9 +160,20 @@ export function timerSound(g){
 }
 // A user gesture is needed on modern browsers before Web Audio may produce sound.
 export function attachSoundUnlock(){
- if(typeof document==='undefined')return;
- const activate=()=>{if(preferences.enabled&&(preferences.volume||preferences.musicVolume))unlockSound();};
- if(musicClock===null)musicClock=setInterval(()=>{try{musicTick();}catch{}},85);
- document.addEventListener('pointerdown',activate,{passive:true,capture:true});
- document.addEventListener('keydown',activate,{passive:true,capture:true});
+ if(typeof document==='undefined'||musicClock!==null)return;
+ const activate=event=>{
+  if(event.isTrusted===false)return;
+  // Touch/pen activation occurs on release, not pointerdown.
+  if(event.type==='pointerdown'&&event.pointerType!=='mouse')return;
+  if(preferences.enabled&&(preferences.volume||preferences.musicVolume))unlockSound({gesture:true});
+ };
+ musicClock=setInterval(()=>{try{musicTick();}catch{}},85);
+ for(const type of ['pointerdown','pointerup','touchend','click','keydown']){
+  document.addEventListener(type,activate,{passive:true,capture:true});
+ }
+ // Safari can interrupt audio on lock screen/app switches. Restore it if
+ // permitted; the next real touch always retries if it remains suspended.
+ const recover=()=>{if(!document.hidden&&ctx&&ctx.state!=='running')unlockSound();};
+ document.addEventListener('visibilitychange',recover);
+ globalThis.addEventListener?.('pageshow',recover);
 }

@@ -175,8 +175,14 @@ function renderSoundSettings(){
 $('sound-btn').onclick=()=>{if(view==='platform')platform.pause();if(view==='escape')escape.pause();if(view==='maze')maze.pause();renderSoundSettings();$('sound-dialog').showModal();};
 $('sound-enabled').onchange=e=>{configureSound({enabled:e.target.checked});renderSoundSettings();if(e.target.checked)unlockSound();};
 $('sound-volume').oninput=e=>{configureSound({volume:Number(e.target.value)});renderSoundSettings();unlockSound();};
-$('sound-test').onclick=()=>playSound('correct');
-$('sound-test-error').onclick=()=>playSound('wrong');
+async function testGameSound(effect){
+ const status=$('sound-test-status');status.textContent='Verificando o áudio…';
+ const ready=await unlockSound({gesture:true});
+ if(ready){playSound(effect);status.textContent='Áudio liberado pelo navegador. Se não ouvir, confira o volume de mídia e o modo silencioso do dispositivo.';}
+ else status.textContent='O navegador ainda não liberou o áudio. Toque novamente em Testar acerto ou verifique as permissões de som.';
+}
+$('sound-test').onclick=()=>testGameSound('correct');
+$('sound-test-error').onclick=()=>testGameSound('wrong');
 $('music-volume').oninput=e=>{configureSound({musicVolume:Number(e.target.value)});renderSoundSettings();unlockSound();};
 installGameTouchProtection();
 attachSoundUnlock();renderSoundSettings();
