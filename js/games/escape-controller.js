@@ -3,9 +3,10 @@ import {playSound,playAnswerSound,timerSound,setMusicScene} from '../core/audio.
 import {LEVELS,tablesLabel} from '../core/math-engine.js';
 import {MAX_LIVES} from '../core/storage.js';
 import {ESCAPE_TARGET,ERROR_SECONDS,newEscape,escapeGame,startEscapeRound,answerEscape,settleEscape,shrinkFraction} from './escape-engine.js';
+import {drawExpressiveHead} from './escape-expressions.js';
 import {drawEscape} from './escape-render.js';
 import {fillConfetti,reducedMotion} from './board-animations.js';
-const OPEN_TIME=1.55,FEEDBACK_TIME=1.65;
+const OPEN_TIME=1.55,FEEDBACK_TIME=1.65,TIMEOUT_FEEDBACK=3.2;
 export function createEscape({profile,persist,updateHeader}){
  const $=id=>document.getElementById(id),canvas=$('escape-canvas');
  let visible=false,frame=0,lastTime=0,checkpoint=0,transition=0,shownShrink=0,clock=0,renderedQuestion=null,renderedPhase=null;
@@ -40,6 +41,12 @@ export function createEscape({profile,persist,updateHeader}){
    else if(g.phase==='paused'){text('escape-overlay-icon','⏸');text('escape-overlay-title','Aventura pausada');text('escape-overlay-message','Seu tempo e progresso estão salvos.');text('escape-action','Continuar');}
    else{text('escape-overlay-icon','🔑');text('escape-overlay-title',g.escaped?'Próxima sala':'Encontre a saída!');text('escape-overlay-message','Resolva as multiplicações antes que as paredes se fechem.');text('escape-action',g.escaped?'Continuar':'Entrar na sala');}
   }
+  const terminal=g.phase==='won'||g.phase==='lost';
+  $('escape-end').hidden=!terminal||!!g.ended;
+  if(terminal){text('escape-action',g.ended?'Nova partida':'Jogar novamente');if(g.ended){text('escape-overlay-title','Partida encerrada');text('escape-overlay-message','Resultado salvo. Escolha outra aventura ou inicie nova partida.');}}
+  const sad=g.phase==='lost'&&g.feedback?.timeout&&!g.ended;
+  $('escape-sad-face').hidden=!sad;$('escape-overlay-icon').hidden=!!sad;
+  if(sad){const face=$('escape-sad-face').getContext('2d');face.clearRect(0,0,112,112);drawExpressiveHead(face,56,65,p.avatar,'sad');text('escape-overlay-title','Tempo esgotado!');text('escape-overlay-message','Você não conseguiu escapar da sala. '+g.feedback.operation+' = '+g.feedback.result+'.');}
   text('escape-question',g.question?g.question.a+' × '+g.question.b+' = ?':'Prepare-se!');
   const host=$('escape-answers');
   if(renderedQuestion!==g.question||renderedPhase!==g.phase){
@@ -48,7 +55,7 @@ export function createEscape({profile,persist,updateHeader}){
    renderedQuestion=g.question;renderedPhase=g.phase;
   }
   const feedback=$('escape-feedback');feedback.hidden=!pending;
-  if(pending){feedback.className='escape-feedback '+(g.feedback.correct?'good':'bad');text('escape-feedback',g.feedback.correct?'🔓 Porta aberta! '+g.feedback.operation+' = '+g.feedback.result:g.feedback.timeout?'⏳ Tempo esgotado! −1 vida · '+g.feedback.operation+' = '+g.feedback.result:'−1 vida · '+g.feedback.operation+' = '+g.feedback.result+(g.feedback.resetRoom?' · Sala reiniciada':' · −'+ERROR_SECONDS+'s'));}
+  if(pending){feedback.className='escape-feedback '+(g.feedback.correct?'good':'bad');text('escape-feedback',g.feedback.correct?'🔓 Porta aberta! '+g.feedback.operation+' = '+g.feedback.result:g.feedback.timeout?'⏳ Tempo esgotado! Você não conseguiu escapar da sala. −1 vida · '+g.feedback.operation+' = '+g.feedback.result:'−1 vida · '+g.feedback.operation+' = '+g.feedback.result+(g.feedback.resetRoom?' · Sala reiniciada':' · −'+ERROR_SECONDS+'s'));}
   const progress=g.phase==='opening'?Math.min(1,transition/OPEN_TIME):0;
   drawEscape(canvas,g,l,p.avatar,shownShrink,reducedMotion()&&g.phase==='opening'?1:progress,reducedMotion()?0:clock,activeScene(p));
  }
@@ -60,8 +67,7 @@ export function createEscape({profile,persist,updateHeader}){
  function action(){
   let g=current();const p=profile();
   if(g.phase==='won'||g.phase==='lost'){
-   if(g.phase==='won'&&level()<3)p.escapeLevel=level()+1;
-   else p.escapeGames[level()]=newEscape();
+   p.escapeGames[level()]=newEscape();
    g=current();renderLevels();$('escape-confetti').replaceChildren();
   }
   if(g.phase==='paused')g.phase='active';
@@ -82,7 +88,7 @@ export function createEscape({profile,persist,updateHeader}){
    else{timerSound(g);checkpoint+=raw;if(checkpoint>=1){checkpoint=0;persist();}}
   }else if(['opening','feedback'].includes(g.phase)&&!document.hidden){
    transition+=raw;
-   if(transition>=(g.phase==='opening'?OPEN_TIME:FEEDBACK_TIME)){
+   if(transition>=(g.phase==='opening'?OPEN_TIME:g.feedback?.timeout?TIMEOUT_FEEDBACK:FEEDBACK_TIME)){
     const go=settleEscape(g);transition=0;shownShrink=shrinkFraction(g);
     if(go)prepare();else{save();if(g.phase==='won'){playSound('victory');fillConfetti($('escape-confetti'));renderLevels();}else if(g.phase==='lost')playSound('lost');}
    }
@@ -90,6 +96,7 @@ export function createEscape({profile,persist,updateHeader}){
   const target=shrinkFraction(g);shownShrink=reducedMotion()?target:shownShrink+(target-shownShrink)*Math.min(1,raw*9);
   sync();frame=requestAnimationFrame(tick);
  }
+ $('escape-end').onclick=()=>{const g=current();if(!['won','lost'].includes(g.phase))return;g.ended=true;$('escape-confetti').replaceChildren();save();sync();};
  $('escape-action').onclick=action;$('escape-pause').onclick=pause;
  $('escape-reset').onclick=()=>{pause();$('escape-reset-dialog').showModal();};
  $('escape-confirm-reset').onclick=()=>{$('escape-reset-dialog').close();profile().escapeGames[level()]=newEscape();transition=0;shownShrink=0;$('escape-confetti').replaceChildren();save();sync();};

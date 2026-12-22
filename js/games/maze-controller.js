@@ -40,6 +40,9 @@ export function createMaze({profile,persist,updateHeader}){
    else if(g.phase==='paused'){text('maze-overlay-icon','⏸');text('maze-overlay-title','Aventura pausada');text('maze-overlay-message','O labirinto, a posição e o tempo estão salvos.');text('maze-action','Continuar');}
    else{text('maze-overlay-icon','🧩');text('maze-overlay-title',g.round>1?'Novo labirinto':'Encontre a resposta!');text('maze-overlay-message','Use as setas para encontrar a resposta correta entre cinco valores.');text('maze-action',g.round>1?'Continuar':'Começar aventura');}
   }
+  const terminal=g.phase==='won'||g.phase==='lost';
+  $('maze-end').hidden=!terminal||!!g.ended;
+  if(terminal){text('maze-action',g.ended?'Nova partida':'Jogar novamente');if(g.ended){text('maze-overlay-title','Partida encerrada');text('maze-overlay-message','Resultado salvo. Escolha outra aventura ou inicie nova partida.');}}
   const f=$('maze-feedback');f.hidden=g.phase!=='between';
   if(!f.hidden){f.className='maze-feedback '+(g.feedback.correct?'good':'bad');text('maze-feedback',(g.feedback.correct?'✓ Muito bem!':g.feedback.timeout?'⏳ Tempo esgotado!':'✕ Tente novamente!')+' '+g.feedback.operation+' = '+g.feedback.result+(g.feedback.correct?' · +1 🪙':' · −1 vida'));}
   document.querySelectorAll('[data-maze-control]').forEach(b=>{b.disabled=g.phase!=='active';});
@@ -51,7 +54,7 @@ export function createMaze({profile,persist,updateHeader}){
  }
  function begin(){let g=current(),p=profile();
   if(g.phase==='won'||g.phase==='lost'){
-   if(g.phase==='won'&&level()<3)p.mazeLevel=level()+1;else p.mazeGames[level()]=newMaze();
+   p.mazeGames[level()]=newMaze();
    g=current();renderLevels();$('maze-confetti').replaceChildren();
   }
   if(g.phase==='paused')g.phase='active';else if(g.phase==='ready')startMazeRound(g,level(),p.stats);
@@ -91,6 +94,7 @@ export function createMaze({profile,persist,updateHeader}){
   const up=()=>{held.delete(dir);b.classList.remove('held');};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);
   b.addEventListener('click',e=>{if(e.detail===0&&canControl())tryMove(dir,performance.now());});
  });
+ $('maze-end').onclick=()=>{const g=current();if(!['won','lost'].includes(g.phase))return;g.ended=true;$('maze-confetti').replaceChildren();save();sync();};
  $('maze-action').onclick=begin;$('maze-pause').onclick=pause;$('maze-reset').onclick=()=>{pause();$('maze-reset-dialog').showModal();};
  $('maze-confirm-reset').onclick=()=>{$('maze-reset-dialog').close();profile().mazeGames[level()]=newMaze();move=null;release();$('maze-confetti').replaceChildren();save();sync();};
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});window.addEventListener('blur',()=>{if(visible&&current().phase==='active')pause();});window.addEventListener('pagehide',pause);

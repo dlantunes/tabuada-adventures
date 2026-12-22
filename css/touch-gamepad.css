@@ -1,0 +1,128 @@
+/* Landscape touch gamepads. The desktop layout and keyboard shortcuts remain.
+   The controls are on the stage, but the playable canvas is contained within
+   its reserved central lane: no answer, wall or player can sit below a button. */
+.compact-play #platform-view .platform-shell {
+  position:relative;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
+  --pad-size:58px;--pad-gap:8px;--pad-margin:12px;--jump-size:76px;
+  --left-lane:calc(2 * var(--pad-size) + var(--pad-gap) + 2 * var(--pad-margin));
+  --right-lane:calc(var(--jump-size) + 2 * var(--pad-margin));
+}
+.compact-play #platform-view .platform-stage {
+  grid-column:1;grid-row:2;min-height:0;
+  background:linear-gradient(180deg,var(--touch-sky,#bce8f5) 0%,var(--touch-sky,#bce8f5) 15%,var(--touch-horizon,#dcecc8) 70%,var(--touch-grass,#a9ce89) 80%,var(--touch-soil,#a1c477) 84%);
+}
+.compact-play #platform-canvas {
+  width:min(calc(100cqw - var(--left-lane) - var(--right-lane)),225cqh);
+  height:auto;max-height:100%;max-width:100%;
+  /* Centre inside the lane rather than at the midpoint of asymmetric controls. */
+  transform:translateX(calc((var(--left-lane) - var(--right-lane))/2));
+}
+.compact-play #platform-view .platform-bottom {
+  grid-column:1;grid-row:2;z-index:3;position:relative;
+  display:block;align-self:stretch;min-height:0;min-width:0;
+  padding:0;border:0;background:transparent;pointer-events:none;
+}
+.compact-play #platform-view .platform-controls {
+  position:absolute;inset:0;display:grid;width:100%;
+  grid-template-columns:var(--pad-size) var(--pad-size) minmax(0,1fr) var(--jump-size);
+  grid-template-rows:1fr;align-items:end;gap:var(--pad-gap);
+  padding:var(--pad-margin);pointer-events:none;
+}
+.compact-play #platform-view .platform-controls button,
+.compact-play #maze-view .maze-controls button {
+  pointer-events:auto;min-width:0;min-height:0;padding:0;
+  color:white;background:#173b43c9;border:2px solid #f8fff7c9;
+  box-shadow:0 4px 0 #173b4355,0 5px 14px #173b4325;
+  border-radius:15px;font-size:26px;line-height:1;touch-action:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  display:flex;align-items:center;justify-content:center;
+}
+.compact-play #platform-view .platform-controls button {
+  width:var(--pad-size);height:var(--pad-size);
+}
+.compact-play #platform-view .platform-controls .jump-control {
+  grid-column:4;grid-row:1;margin:0;width:var(--jump-size);height:var(--jump-size);
+  display:flex;flex-direction:column;justify-content:center;gap:3px;
+  border-radius:50%;background:#287f53d9;font-size:13px;
+  font-weight:850;box-shadow:0 4px 0 #173b4366;
+}
+.compact-play #platform-view .jump-symbol {font-size:28px;line-height:1;}
+.compact-play #platform-view .platform-controls button.held,
+.compact-play #maze-view .maze-controls button.held {
+  background:#398557;color:white;border-color:#ffdf83;
+  transform:translateY(3px);box-shadow:0 1px 0 #173b4355;
+}
+.compact-play #platform-view .platform-world {
+  position:absolute;top:10px;left:var(--pad-margin);
+  max-width:calc(var(--left-lane) - var(--pad-margin) * 2);
+  font-size:11px;line-height:1.15;text-align:left;color:#234d41;
+}
+.compact-play #platform-view .platform-world strong {overflow-wrap:anywhere}
+.compact-play #platform-view .platform-shell:has(#platform-overlay:not([hidden])) .platform-controls {
+  visibility:hidden;pointer-events:none;
+}
+.compact-play #platform-view .platform-shell:has(#platform-overlay:not([hidden])) .platform-world {visibility:hidden}
+.compact-play #maze-view .maze-play-grid {
+  position:relative;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+  --maze-pad:53px;--maze-gap:6px;--maze-margin:12px;
+  --maze-left:calc(3 * var(--maze-pad) + 2 * var(--maze-gap) + 2 * var(--maze-margin));
+  --maze-right:155px;
+}
+.compact-play #maze-view .maze-stage {
+  grid-column:1;grid-row:1;min-height:0;min-width:0;
+  background:var(--maze-outer,#d9ecc8);
+}
+.compact-play #maze-canvas {
+  width:min(calc(100cqw - var(--maze-left) - var(--maze-right)),126.087cqh);
+  max-width:100%;max-height:100%;height:auto;
+  transform:translateX(calc((var(--maze-left) - var(--maze-right))/2));
+}
+.compact-play #maze-view .maze-side {
+  grid-column:1;grid-row:1;z-index:3;position:relative;min-height:0;
+  border:0;background:transparent;padding:0;pointer-events:none;
+  display:grid;grid-template-columns:var(--maze-left) minmax(0,1fr) var(--maze-right);
+  grid-template-rows:1fr auto auto auto auto 1fr;gap:5px;
+}
+.compact-play #maze-view .maze-controls {
+  grid-column:1;grid-row:1/-1;align-self:end;justify-self:start;
+  margin:0 0 var(--maze-margin) var(--maze-margin);
+  grid-template-columns:repeat(3,var(--maze-pad));grid-template-rows:repeat(2,var(--maze-pad));
+  gap:var(--maze-gap);width:auto;
+}
+.compact-play #maze-view .maze-controls button[data-maze-control="up"] {grid-column:2;grid-row:1}
+.compact-play #maze-view .maze-controls button[data-maze-control="left"] {grid-column:1;grid-row:2}
+.compact-play #maze-view .maze-controls button[data-maze-control="down"] {grid-column:2;grid-row:2}
+.compact-play #maze-view .maze-controls button[data-maze-control="right"] {grid-column:3;grid-row:2}
+.compact-play #maze-view .maze-round-head,.compact-play #maze-view .maze-progress-box,
+.compact-play #maze-view .maze-stats,.compact-play #maze-view #maze-reset {
+  grid-column:3;margin-right:var(--maze-margin);min-width:0;
+}
+.compact-play #maze-view .maze-round-head {
+  grid-row:2;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;
+}
+.compact-play #maze-view .maze-round-head h2 {font-size:12px;line-height:1.15;overflow-wrap:anywhere}
+.compact-play #maze-view .maze-progress-box {grid-row:3;background:#ffffffc9;padding:6px;border-radius:8px}
+.compact-play #maze-view .maze-progress-box>div:first-child {font-size:10px;line-height:1.2;gap:3px}
+.compact-play #maze-view .maze-stats {
+  grid-row:4;display:grid;grid-template-columns:1fr 1fr;gap:3px;
+  padding:5px 3px;background:#ffffffc9;border-radius:8px;
+}
+.compact-play #maze-view .maze-stats div {flex-wrap:wrap;gap:2px;line-height:1.15}
+.compact-play #maze-view .maze-stats small {font-size:10px;flex-basis:100%;text-align:center}
+.compact-play #maze-view #maze-reset {grid-row:5;pointer-events:auto;font-size:11px;text-align:center;margin:0 var(--maze-margin) 0 0;min-height:28px}
+.compact-play #maze-view .maze-play-grid:has(#maze-overlay:not([hidden])) .maze-controls {visibility:hidden}
+.compact-play #maze-view .maze-play-grid:has(#maze-overlay:not([hidden])) .maze-round-head,
+.compact-play #maze-view .maze-play-grid:has(#maze-overlay:not([hidden])) .maze-progress-box,
+.compact-play #maze-view .maze-play-grid:has(#maze-overlay:not([hidden])) .maze-stats,
+.compact-play #maze-view .maze-play-grid:has(#maze-overlay:not([hidden])) #maze-reset {opacity:.7}
+.compact-play #platform-view .platform-overlay,.compact-play #maze-view .platform-overlay {z-index:2}
+@media(min-height:560px) and (orientation:landscape) {
+ .compact-play #platform-view .platform-shell {--pad-size:76px;--pad-gap:12px;--pad-margin:20px;--jump-size:96px}
+ .compact-play #platform-view .platform-controls button,.compact-play #maze-view .maze-controls button {font-size:34px}
+ .compact-play #platform-view .platform-controls .jump-control {font-size:16px}
+ .compact-play #platform-view .jump-symbol {font-size:35px}
+ .compact-play #maze-view .maze-play-grid {--maze-pad:70px;--maze-gap:8px;--maze-margin:20px;--maze-right:195px}
+ .compact-play #maze-view .maze-round-head h2 {font-size:16px}
+ .compact-play #maze-view .maze-progress-box>div:first-child,.compact-play #maze-view .maze-stats small {font-size:13px}
+ .compact-play #maze-view #maze-reset {font-size:13px}
+}

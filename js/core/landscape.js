@@ -1,5 +1,5 @@
 // Viewport-only presentation. Existing profiles and game engines are unchanged.
-let compact=false,blocked=false,requested=false,nativeEntered=false;
+let compact=false,blocked=false,requested=false,nativeEntered=false,started=false;
 export const isCompact=()=>compact;
 export const isOrientationBlocked=()=>blocked;
 export function layoutSize(width,height){
@@ -13,10 +13,15 @@ export function setupLandscape({onPortrait=()=>{}}={}){
  const native=()=>Boolean(document.fullscreenElement||document.webkitFullscreenElement);
  function update(){
   const w=window.innerWidth,h=window.innerHeight;
+  const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
   const mobile=coarse.matches||Math.min(w,h)<=600;
-  compact=mobile||requested||native();
+  compact=mobile||standalone||requested||native();
   const portrait=compact&&window.matchMedia('(orientation: portrait)').matches;
-  const changed=portrait!==blocked;blocked=portrait;
+  const needsStart=mobile&&!standalone&&!started&&!native();
+  const changed=(portrait||needsStart)!==blocked;blocked=portrait||needsStart;
+  $('rotate-title').textContent=portrait?'Gire seu dispositivo':'Prepare-se para a aventura!';
+  $('rotate-message').textContent=portrait?'Jogue na horizontal para ver toda a aventura, sem rolar a tela.':'Toque no botão abaixo para aproveitar o jogo em tela ampliada.';
+  $('rotate-fullscreen').textContent=needsStart?'Iniciar em tela cheia':'Entrar em tela cheia';
   document.body.classList.toggle('compact-play',compact);
   document.body.classList.toggle('orientation-blocked',blocked);
   notice.hidden=!blocked;frame.inert=blocked;
@@ -33,7 +38,7 @@ export function setupLandscape({onPortrait=()=>{}}={}){
   if(changed&&blocked)onPortrait();
  }
  async function enter(){
-  requested=true;update();
+  started=true;requested=true;update();
   try{
    if(root.requestFullscreen)await root.requestFullscreen();
    else if(root.webkitRequestFullscreen)await root.webkitRequestFullscreen();

@@ -17,6 +17,7 @@ function wall(c,x1,y1,x2,y2,p){
 }
 export function drawMaze(canvas,g,level,avatar,move,now,preview,scene=null){
  const c=canvas.getContext('2d');if(!c)return;const m=g.maze||preview,p=scene?.maze||palettes[level]||palettes[0];if(!m)return;
+ const stage=canvas.parentElement;if(stage&&stage.style.getPropertyValue('--maze-outer')!==p.outer)stage.style.setProperty('--maze-outer',p.outer);
  c.setTransform(canvas.width/MAZE_W,0,0,canvas.height/MAZE_H,0,0);
  round(c,0,0,MAZE_W,MAZE_H,0,p.outer);round(c,PAD-6,PAD-6,CELL*MAZE_COLS+12,CELL*MAZE_ROWS+12,12,p.path,p.line);
  for(let i=0;i<m.walls.length;i++){const a=mazeCoordinates(i),x=PAD+a.x*CELL,y=PAD+a.y*CELL;

@@ -1,6 +1,6 @@
-/* Tabuada Adventures v19: scope-relative, atomic app-shell cache. */
+/* Tabuada Adventures v20-beta2: scope-relative, atomic app-shell cache. */
 // Increment the cache version whenever any precached file changes.
-const VERSION='v19';
+const VERSION='v20-beta2';
 const SCOPE=self.registration.scope;
 const PREFIX='tabuada-adventures:'+SCOPE+':';
 const CACHE=PREFIX+VERSION;
@@ -10,6 +10,8 @@ const FILES=[
  "css/rewards.css",
  "css/shop.css",
  "css/style.css",
+ "css/v20.css",
+ "css/touch-gamepad.css",
  "icons/apple-touch-icon.png",
  "icons/icon-192.png",
  "icons/icon-512.png",

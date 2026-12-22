@@ -1,5 +1,6 @@
-// Original cartoon faces for the existing six animal avatars.
+// Original cartoon faces for the existing twelve animal avatars.
 export function explorerMood(game){
+ if((game.phase==='feedback'||game.phase==='lost')&&game.feedback?.timeout)return 'sad';
  if(game.phase==='opening'||game.phase==='won')return 'relieved';
  const ratio=game.duration>0?game.remaining/game.duration:1;
  if(game.phase==='lost'||ratio<=.25||game.remaining<=4)return 'panic';
@@ -25,7 +26,7 @@ function poly(c,points,color){c.beginPath();c.moveTo(...points[0]);for(const p o
 function line(c,points,color,width=2.4){c.beginPath();c.moveTo(...points[0]);for(const p of points.slice(1))c.lineTo(...p);c.strokeStyle=color;c.lineWidth=width;c.lineCap='round';c.lineJoin='round';c.stroke();}
 function curve(c,a,b,z,color,width=2.4){c.beginPath();c.moveTo(...a);c.quadraticCurveTo(...b,...z);c.strokeStyle=color;c.lineWidth=width;c.lineCap='round';c.stroke();}
 export function drawExpressiveHead(c,x,y,avatar,mood,clock=0){
- const s=species[avatar]||species['🦊'],ink='#382b30',worry=mood==='worried',panic=mood==='panic',relief=mood==='relieved';
+ const s=species[avatar]||species['🦊'],ink='#382b30',worry=mood==='worried',panic=mood==='panic',relief=mood==='relieved',sad=mood==='sad';
  c.save();c.translate(x,y);c.scale(1.1,1.1);
  // Ears, silhouette and breed-specific details.
  if(['fox','cat','wolf','owl'].includes(s.kind)){
@@ -54,7 +55,11 @@ export function drawExpressiveHead(c,x,y,avatar,mood,clock=0){
  else if(s.kind==='koala'){oval(c,0,8,16,12,s.light);}
  else if(s.kind==='owl'){oval(c,-10,-4,13,14,s.light);oval(c,10,-4,13,14,s.light);}
  // Facial expressions remain readable even on small screens.
- if(relief){
+ if(sad){
+  for(const ex of [-10,10]){oval(c,ex,-4,5.5,5.5,"#fff");oval(c,ex,-2,3,3,ink);oval(c,ex-1,-3,1,1,"#fff");}
+  line(c,[[-16,-10],[-7,-15]],ink,2.8);line(c,[[7,-15],[16,-10]],ink,2.8);
+  for(const ex of [-12,12]){oval(c,ex,6,2.8,5.5,"#70d9fb");oval(c,ex,13,3.8,5.7,"#70d9fb");oval(c,ex-1,11,1,2,"#e4faff");}
+ }else if(relief){
   curve(c,[-15,-3],[-10,-11],[-5,-3],ink,3);curve(c,[5,-3],[10,-11],[15,-3],ink,3);
  }else{
   const eyeH=panic?9:worry?6:4.5,eyeW=panic?6.8:worry?5.6:4.4;
@@ -64,7 +69,7 @@ export function drawExpressiveHead(c,x,y,avatar,mood,clock=0){
  }
  if(s.kind==='koala')oval(c,0,2,4.7,6.2,'#515667');else if(s.kind==='owl')poly(c,[[-5,2],[5,2],[0,9]],'#d58e37');else if(s.kind!=='frog')oval(c,0,3,3.6,2.5,ink);
  if(panic){oval(c,0,13,5.8,7.4,ink);oval(c,0,17,3.8,2.4,'#eb8990');}
- else if(worry){curve(c,[-6,14],[0,6],[6,14],ink,2.5);}
+ else if(worry||sad){curve(c,[-6,14],[0,6],[6,14],ink,2.5);}
  else{curve(c,[-7,10],[0,19],[7,10],ink,2.5);}
  if(relief){oval(c,-18,9,4,2.5,'#efaaa0');oval(c,18,9,4,2.5,'#efaaa0');}
  if(worry||panic){

@@ -36,6 +36,9 @@ export function createPlatform({profile,persist,updateHeader}){
    else if(g.phase==='paused'){icon.textContent='⏸';title.textContent='Pausa';msg.textContent='Seu tempo e progresso estão salvos.';action.textContent='Continuar';}
    else{icon.textContent=p.avatar;title.textContent=g.hits?'Próximo desafio':'Preparado para a aventura?';msg.textContent='Acerte 10 desafios. Você tem 10 segundos por pergunta!';action.textContent=g.hits?'Continuar':'Começar aventura';}
   }
+  const terminal=g.phase==='won'||g.phase==='lost';
+  $('platform-end').hidden=!terminal||!!g.ended;
+  if(terminal){text('platform-action',g.ended?'Nova partida':'Jogar novamente');if(g.ended){text('platform-overlay-title','Partida encerrada');text('platform-overlay-message','Resultado salvo. Escolha outra aventura ou inicie nova partida.');}}
   const f=$('platform-feedback');
   f.hidden=g.phase!=='between';
   if(!f.hidden){f.className='platform-feedback '+(g.feedback.correct?'good':'bad');text('platform-feedback',(g.feedback.correct?'✓ Muito bem!':g.feedback.timeout?'⏳ Tempo esgotado!':'✕ Tente novamente!')+'  '+g.feedback.operation+' = '+g.feedback.result+(g.feedback.correct?' · +1 🪙':' · −1 vida'));}
@@ -59,10 +62,9 @@ export function createPlatform({profile,persist,updateHeader}){
   const p=profile();let g=current();
   if(g.phase==='paused'){g.phase='active';}
   else if(g.phase==='won'||g.phase==='lost'){
-   if(g.phase==='won'&&level()<3)p.platformLevel=level()+1;
-   else p.platformGames[level()]=freshPlatform();
+   p.platformGames[level()]=freshPlatform();
    g=current();if(g.phase==='ready')startRound(g,level(),p.stats);else if(g.phase==='paused')g.phase='active';
-   renderLevels();
+   renderLevels();$('platform-confetti').replaceChildren();
   }
   else startRound(g,level(),p.stats);
   between=0;checkpoint=0;lastTime=performance.now();release();playSound('start');save();sync();canvas.focus({preventScroll:true});
@@ -101,6 +103,7 @@ export function createPlatform({profile,persist,updateHeader}){
   const up=()=>{held.delete(key);b.classList.remove('held');};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);
   b.addEventListener('click',e=>{if(e.detail===0&&canControl()){if(key==='jump')jumpQueued=true;else{held.add(key);setTimeout(()=>held.delete(key),180);}}});
  });
+ $('platform-end').onclick=()=>{const g=current();if(!['won','lost'].includes(g.phase))return;g.ended=true;$('platform-confetti').replaceChildren();save();sync();};
  $('platform-action').onclick=action;$('platform-pause').onclick=pause;
  $('platform-reset').onclick=()=>{pause();$('platform-reset-dialog').showModal();};
  $('platform-confirm-reset').onclick=()=>{$('platform-reset-dialog').close();profile().platformGames[level()]=freshPlatform();$('platform-confetti').replaceChildren();save();sync();};

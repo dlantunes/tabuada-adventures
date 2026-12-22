@@ -22,7 +22,10 @@ function platform(ctx,x,y,w,p){
 }
 export function drawPlatform(canvas,g,level,avatar,clock=0,walking=false,scene=null){
  const ctx=canvas.getContext('2d');if(!ctx)return;
- const p=scene?.platform||palettes[level]||palettes[0];ctx.setTransform(canvas.width/WIDTH,0,0,canvas.height/HEIGHT,0,0);
+ const p=scene?.platform||palettes[level]||palettes[0];
+ const stage=canvas.parentElement;
+ if(stage&&stage.style.getPropertyValue('--touch-sky')!==p.sky){stage.style.setProperty('--touch-sky',p.sky);stage.style.setProperty('--touch-horizon',p.horizon||'#f4f7ca');stage.style.setProperty('--touch-grass',p.grass);stage.style.setProperty('--touch-soil',p.soil);}
+ ctx.setTransform(canvas.width/WIDTH,0,0,canvas.height/HEIGHT,0,0);
  ctx.clearRect(0,0,WIDTH,HEIGHT);
  const sky=ctx.createLinearGradient(0,0,0,HEIGHT);sky.addColorStop(0,p.sky);sky.addColorStop(1,p.horizon||'#f4f7ca');ctx.fillStyle=sky;ctx.fillRect(0,0,WIDTH,HEIGHT);
  ellipse(ctx,765,61,34,34,scene?.id==='space'?'#f6e7ff':'#fff3b1');ellipse(ctx,765,61,45,45,'#fff3b135');

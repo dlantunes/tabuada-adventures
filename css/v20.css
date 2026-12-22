@@ -1,0 +1,51 @@
+/* Mobile navigation and final round actions. The desktop navigation stays intact. */
+.compact-menu-btn{display:none}
+.compact-play .compact-menu-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:42px;padding:7px 10px;background:#315963;color:white;border:1px solid #52737b;border-radius:10px;font-size:15px;font-weight:800;white-space:nowrap}
+#compact-menu-dot{color:#ffdb83;font-size:20px;line-height:.7}
+.compact-play .topbar nav #nav-shop,.compact-play .topbar nav #nav-rewards,.compact-play .topbar nav #nav-stats,.compact-play .topright #pwa-btn,.compact-play .topright #fullscreen-btn,.compact-play .topright #sound-btn{display:none}
+.compact-play .topbar{flex-basis:50px;padding:3px 8px;gap:7px}
+.compact-play .topbar nav{gap:4px}
+.compact-play .topbar .nav{font-size:14px;font-weight:750;padding:7px 7px;min-height:42px;white-space:nowrap}
+.compact-play .profile{height:42px;width:42px;min-width:42px}
+.compact-play .coin{font-size:14px}
+.compact-play .level{height:39px}
+.compact-play .level b{font-size:14px}
+.compact-play .level small{color:#435e53}
+.compact-play .answer{min-height:44px;font-size:22px;border:1px solid #aabfa5}
+.compact-play .answers{gap:6px}
+.compact-play .primary{min-height:43px;font-size:15px}
+.compact-play .platform-pause{height:40px;width:40px;font-size:19px}
+.compact-play .maze-controls{grid-template-rows:repeat(2,48px);gap:7px}
+.compact-play .platform-controls button,.compact-play .maze-controls button{border:1px solid #a5bda1;font-weight:800}
+.compact-menu-dialog{width:min(490px,94vw)}
+.compact-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.compact-menu-grid button,.finish-secondary{border:1px solid #9fb9a6;background:#f2f7ed;color:#23543c;border-radius:10px;padding:11px 10px;font-size:15px;font-weight:750;min-height:44px;cursor:pointer}
+.compact-menu-grid button:hover,.finish-secondary:hover{background:#e4f0df}
+.finish-actions{display:grid;gap:8px;width:100%;grid-template-columns:1fr}
+.finish-actions:has(.finish-secondary:not([hidden])){grid-template-columns:repeat(2,minmax(0,1fr))}
+.finish-actions .primary,.finish-actions .finish-secondary{width:100%;margin:0;font-size:14px;line-height:1.15}
+.compact-play .finish-actions{gap:6px}
+.compact-play .finish-actions .primary,.compact-play .finish-actions .finish-secondary{min-height:40px;padding:6px 5px;font-size:13px}
+.compact-play .platform-overlay-card{max-width:350px;width:min(95%,350px)}
+#escape-sad-face{display:block;width:90px;height:90px;margin:0 auto;object-fit:contain}
+#escape-sad-face[hidden]{display:none!important}
+.compact-play #escape-sad-face{width:60px;height:60px}
+.compact-play .escape-feedback{font-size:12px;padding:5px 4px;font-weight:700}
+@media(min-height:560px) and (orientation:landscape){
+ .compact-play .topbar{flex-basis:60px;padding:5px 12px}
+ .compact-play .topbar .nav{font-size:16px;min-height:46px;padding:8px 10px}
+ .compact-play .level{height:49px}
+ .compact-play .level b{font-size:16px}
+ .compact-play .answer{min-height:54px;font-size:25px}
+ .compact-play .primary{min-height:48px;font-size:16px}
+ .compact-play .finish-actions .primary,.compact-play .finish-actions .finish-secondary{min-height:46px;font-size:15px}
+ .compact-play .maze-controls{grid-template-rows:repeat(2,65px)}
+}
+@media(orientation:landscape) and (max-height:460px){
+ .rotate-card{padding:13px 20px;max-width:475px}
+ .rotate-icon{font-size:33px;margin:0 0 4px}
+ .rotate-card h1{font-size:22px;margin-bottom:5px}
+ .rotate-card p{font-size:14px}
+ .rotate-card .rotate-small{margin:6px 0 9px;font-size:12px}
+ .rotate-card .primary{min-height:40px;margin:4px 0}
+}
