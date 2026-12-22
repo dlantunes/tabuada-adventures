@@ -1,4 +1,4 @@
-// Only loaded from the optional guide. No profile data is passed to the translator.
+// Prepare the optional guide during idle time; submit only contextual help on request.
 const guides={
  game:['Trilha da Tabuada','Escolha um nível de dificuldade.','Jogue o dado e responda à multiplicação.','Se acertar, avance o número de casas indicado pelo dado.','Se errar, você perde uma vida e volta algumas casas. Você começa com cinco vidas.','Chegue ao tesouro.'],
  platform:['Plataforma da Multiplicação','Escolha um nível de dificuldade.','Observe a multiplicação apresentada na tela.','Use os botões de direção para mover o personagem e o botão de salto para pular.','Colete a resposta correta antes do fim do tempo.','Use o botão de pausa se precisar de mais tempo para ler as instruções.'],
@@ -13,7 +13,7 @@ const guides={
 export function setupLibrasGuide(){
  const $=id=>document.getElementById(id);
  const topic=$('libras-topic'),status=$('libras-status'),retry=$('libras-retry'),repeat=$('libras-repeat'),manual=$('libras-manual'),fullText=$('libras-guide-list');
- let active=false,loading=false,loaded=false,script=null,observer=null,requestId=0;
+ let active=false,loading=false,loaded=false,script=null,observer=null,requestId=0,loadId=0,loadDeadline=0,warmScheduled=false;
  const widgetRoots=new Set();
  const baseline=new Set(document.body.children);
  function markRoot(el){
@@ -40,7 +40,7 @@ export function setupLibrasGuide(){
   $('libras-guide-title').textContent=title;
   fullText.textContent=items.join('\n\n');
  }
- function select(value){topic.value=Object.hasOwn(guides,value)?value:'general';render();}
+ function select(value){topic.value=Object.prototype.hasOwnProperty.call(guides,value)?value:'general';render();}
  // Discover controls only inside the provider's own hosts, including open
  // shadow roots. The widget's public docs do not expose a stable playback API.
  function visible(el){
@@ -121,7 +121,7 @@ export function setupLibrasGuide(){
    }catch{finish('Não foi possível iniciar automaticamente. Use Traduzir manualmente e toque nas instruções.');return;}
    setTimeout(attempt,350);
   }
-  setTimeout(attempt,400);
+  setTimeout(attempt,100);
  }
  function manualTranslate(){
   cancel();if(!active||!loaded)return;
@@ -136,30 +136,65 @@ export function setupLibrasGuide(){
   if(active)autoTranslate();
  }
  function unavailable(message){
-  loading=false;status.textContent=message;retry.hidden=false;setControls();
+  loading=false;if(active){status.textContent=message;retry.hidden=false;}setControls();
+ }
+ function canWarm(){
+  const connection=navigator.connection;
+  return navigator.onLine!==false&&!document.hidden&&!connection?.saveData&&!['slow-2g','2g'].includes(connection?.effectiveType);
+ }
+ function scheduleWarm(){
+  if(warmScheduled||active||loading||loaded||!canWarm())return;
+  warmScheduled=true;
+  const prepare=()=>{warmScheduled=false;if(!active&&!loading&&!loaded&&canWarm())loadTranslator();};
+  // Wait for the game shell to finish loading, then give it a chance to render.
+  // No translation, profile data or game information is submitted in this step.
+  if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(prepare,{timeout:2000});
+  else setTimeout(prepare,600);
  }
  function loadTranslator(){
-  if(!active||loading)return;
+  if(!active&&!canWarm())return;
   if(discover()||loaded){ready();return;}
-  if(!navigator.onLine){unavailable('Sem internet. As instruções abaixo continuam disponíveis em texto.');return;}
-  loading=true;retry.hidden=true;setControls(true);status.textContent='Carregando VLibras…';
+  if(!navigator.onLine){if(active)unavailable('Sem internet. As instruções abaixo continuam disponíveis em texto.');return;}
+  if(active){
+   retry.hidden=true;setControls(true);
+   status.textContent='Preparando o VLibras. As instruções já estão disponíveis abaixo…';
+  }
+  if(loading){
+   if(active)loadDeadline=Math.max(loadDeadline,Date.now()+20000);
+   return;
+  }
+  loading=true;loadDeadline=Date.now()+20000;
+  const id=++loadId;
   if(!observer){observer=new MutationObserver(discover);observer.observe(document.body,{childList:true});}
   if(!script){
-   script=document.createElement('script');
-   script.src='https://vlibras.gov.br/app/vlibras-plugin.js';script.async=true;script.referrerPolicy='no-referrer';
-   script.onerror=()=>{if(!loading)return;script.remove();script=null;unavailable('O serviço VLibras não carregou. Confira a conexão e tente novamente.');};
-   document.head.append(script);
+   const element=document.createElement('script');
+   script=element;
+   element.src='https://vlibras.gov.br/app/vlibras-plugin.js';element.async=true;element.referrerPolicy='no-referrer';
+   element.onerror=()=>{
+    if(script!==element)return;
+    element.remove();script=null;
+    unavailable('O serviço VLibras não carregou. Confira a conexão e tente novamente.');
+   };
+   document.head.append(element);
   }
-  const started=Date.now();
   function check(){
-   if(!loading)return;
+   if(!loading||id!==loadId)return;
    if(discover()){ready();return;}
-   if(Date.now()-started>=20000){unavailable('O tradutor ainda não está disponível. Você pode ler a ajuda ou tentar novamente.');return;}
-   setTimeout(check,250);
+   if(Date.now()>=loadDeadline){unavailable('O tradutor ainda não está disponível. Você pode ler a ajuda ou tentar novamente.');return;}
+   setTimeout(check,200);
   }
   check();
  }
- retry.addEventListener('click',loadTranslator);
- window.addEventListener('online',()=>{if(active)loadTranslator();});
+ retry.addEventListener('click',()=>loadTranslator());
+ window.addEventListener('online',()=>{if(active)loadTranslator();else scheduleWarm();});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleWarm();});
+ // A hover/focus over the accessibility button can also start preparation.
+ // Do not open the widget or send help until the user actually requests it.
+ for(const id of ['libras-btn','libras-rotate-btn']){
+  $(id)?.addEventListener('pointerenter',scheduleWarm,{passive:true});
+  $(id)?.addEventListener('focus',scheduleWarm);
+ }
+ if(document.readyState==='complete')scheduleWarm();
+ else window.addEventListener('load',scheduleWarm,{once:true});
  return {select,open(){active=true;loadTranslator();},close(){active=false;cancel();try{findButton(/^(pausar|pausa)(?:\s+.*)?$/i)?.click();}catch{}discover();}};
 }

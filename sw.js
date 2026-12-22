@@ -1,6 +1,6 @@
-/* Tabuada Adventures v25.2-audio-boost: scope-relative, atomic app-shell cache. */
+/* Tabuada Adventures v25.3-libras-warmup: scope-relative, atomic app-shell cache. */
 // Increment the cache version whenever any precached file changes.
-const VERSION='v25.2-audio-boost';
+const VERSION='v25.3-libras-warmup';
 const SCOPE=self.registration.scope;
 const PREFIX='tabuada-adventures:'+SCOPE+':';
 const CACHE=PREFIX+VERSION;
