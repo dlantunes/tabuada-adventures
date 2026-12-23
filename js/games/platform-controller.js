@@ -1,3 +1,4 @@
+import {questionText,narrateQuestion,narrateFeedback,narrateOutcome,stopVoice,voiceHolding} from '../core/voice.js';
 import {activeScene} from '../core/shop.js';
 import {playSound,playAnswerSound,timerSound,setMusicScene} from '../core/audio.js';
 import {LEVELS,tablesLabel} from '../core/math-engine.js';
@@ -16,6 +17,9 @@ export function createPlatform({profile,persist,updateHeader}){
  function release(){held.clear();jumpQueued=false;document.querySelectorAll('[data-platform-control]').forEach(b=>b.classList.remove('held'));}
  function sync(){
   const g=current(),p=profile(),l=level();
+  const label=g.question?questionText(g.question,'platform').join(' '):'Cenário do jogo. Use os controles de movimento.';
+  if(canvas.getAttribute('aria-label')!==label)canvas.setAttribute('aria-label',label);
+  narrateQuestion('platform',g);narrateOutcome('platform',g);
   setMusicScene('platform',!['paused','won','lost'].includes(g.phase),g.phase==='active'?g.remaining:null,g.duration||10);
   text('platform-world',activeScene(p).id==='classic'?LEVELS[l].world:activeScene(p).name);
   text('platform-question',g.question&&g.phase!=='ready'?g.question.a+' × '+g.question.b+' = ?':'Prepare-se!');
@@ -53,6 +57,7 @@ export function createPlatform({profile,persist,updateHeader}){
   });
  }
  function pause(){
+  stopVoice('platform');
   if(!visible)return;
   const g=current();if(g.phase==='active')g.phase='paused';
   else if(g.phase==='between'){g.phase='ready';g.question=null;g.remaining=ROUND_TIME;}
@@ -70,7 +75,7 @@ export function createPlatform({profile,persist,updateHeader}){
   between=0;checkpoint=0;lastTime=performance.now();release();playSound('start');save();sync();canvas.focus({preventScroll:true});
  }
  function processAnswer(value){
-  const g=current(),f=answerPlatform(g,profile(),level(),value);if(!f)return;playAnswerSound(f);
+  const g=current(),f=answerPlatform(g,profile(),level(),value);if(!f)return;playAnswerSound(f);narrateFeedback('platform',f,g.phase);
   release();between=1.45;checkpoint=0;save();sync();
   if(g.phase==='won'){playSound('victory',.65);fillConfetti($('platform-confetti'));renderLevels();}else if(g.phase==='lost')playSound('lost',1.2);
  }
@@ -78,24 +83,24 @@ export function createPlatform({profile,persist,updateHeader}){
   if(!visible)return;
   const raw=Math.max(0,(now-lastTime)/1000);lastTime=now;const g=current();clock+=Math.min(raw,.1);
   if(g.phase==='active'&&!document.hidden){
-   g.remaining=Math.max(0,g.remaining-raw);
+   if(!voiceHolding('platform'))g.remaining=Math.max(0,g.remaining-raw);
    if(g.remaining<=0)processAnswer(null);
    else{
-    timerSound(g);if(jumpQueued){if(jump(g.actor))playSound('jump');jumpQueued=false;}
+    if(!voiceHolding('platform'))timerSound(g);if(jumpQueued){if(jump(g.actor))playSound('jump');jumpQueued=false;}
     const dir=(held.has('right')?1:0)-(held.has('left')?1:0);
     const oldX=g.actor.x;let dt=Math.min(raw,.12);
     while(dt>0&&g.phase==='active'){const part=Math.min(dt,1/120);stepPhysics(g.actor,dir,part);dt-=part;const hit=touchedOption(g);if(hit!==null){processAnswer(hit);break;}}
     if(g.phase==='active'&&g.actor.grounded&&Math.abs(g.actor.x-oldX)>.1)playSound('step');
     checkpoint+=raw;if(checkpoint>=1&&g.phase==='active'){checkpoint=0;persist();}
    }
-  }else if(g.phase==='between'&&!document.hidden){
+  }else if(g.phase==='between'&&!document.hidden&&!voiceHolding('platform')){
    between-=raw;if(between<=0){startRound(g,level(),profile().stats);lastTime=now;checkpoint=0;save();}
   }
   sync();frame=requestAnimationFrame(tick);
  }
  const keys={ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right',ArrowUp:'jump',w:'jump',W:'jump',' ':'jump'};
  function canControl(){return visible&&current().phase==='active'&&!document.querySelector('dialog[open]');}
- document.addEventListener('keydown',e=>{const key=keys[e.key];if(!key||!canControl()||/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||''))return;e.preventDefault();if(key==='jump'){if(!e.repeat)jumpQueued=true;}else held.add(key);});
+ document.addEventListener('keydown',e=>{const key=keys[e.key];if(!key||!canControl()||/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||'')||(e.key===' '&&/BUTTON|SUMMARY/.test(e.target?.tagName||'')))return;e.preventDefault();if(key==='jump'){if(!e.repeat)jumpQueued=true;}else held.add(key);});
  document.addEventListener('keyup',e=>{const key=keys[e.key];if(key)held.delete(key);});
  document.querySelectorAll('[data-platform-control]').forEach(b=>{
   const key=b.dataset.platformControl;
@@ -116,5 +121,5 @@ export function createPlatform({profile,persist,updateHeader}){
   release();$('platform-confetti').replaceChildren();visible=true;cancelAnimationFrame(frame);lastTime=performance.now();renderLevels();save();sync();frame=requestAnimationFrame(tick);
  }
  function hide(){if(visible){pause();visible=false;cancelAnimationFrame(frame);release();}}
- return {show,hide,pause};
+ return {show,hide,pause,getState:current};
 }

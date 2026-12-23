@@ -12,7 +12,7 @@ function setGain(){
  if(!master||!ctx)return;
  // Amplify effects at the same saved slider position. The shared compressor
  // protects against excessive peaks when effects and music overlap.
- const value=preferences.enabled?preferences.volume/100*(outputCompressor?1.65:1.10):0;
+ const value=preferences.enabled?preferences.volume/100*(outputCompressor?1.65:1.10)*(narrationActive ? .30 : 1):0;
  try{master.gain.setTargetAtTime(value,ctx.currentTime,.025);}catch{master.gain.value=value;}
  updateMusicGain();
 }
@@ -86,6 +86,8 @@ function wrongMotif(at){wah(at,400,310,.25);wah(at+.33,315,235,.26);wah(at+.68,2
 
 // One shared original procedural soundtrack, with a musical pulse that
 // accelerates and adds percussion as the countdown approaches zero.
+let narrationActive=false;
+export function setNarrationActive(value){narrationActive=Boolean(value);try{setGain();}catch{}}
 let scene='board',pressure=0,musicRunning=true,musicStep=0,nextBeat=0,duckUntil=0,musicClock=null;
 const musicPatterns={
  board:{root:60,chords:[0,5,9,7],notes:[0,4,7,12,7,4,2,7],tempo:98},
@@ -97,7 +99,7 @@ const hz=n=>440*2**((n-69)/12);
 function musicAllowed(){return preferences.enabled&&preferences.musicVolume>0&&musicRunning&&!globalThis.document?.hidden&&!globalThis.document?.body?.classList.contains('orientation-blocked')&&!globalThis.document?.querySelector?.('dialog[open]');}
 function updateMusicGain(){
  if(!musicBus||!ctx)return;
- const volume=musicAllowed()?preferences.musicVolume/100*(outputCompressor?1.5:0.9)*(ctx.currentTime<duckUntil ? .30 : 1):0;
+ const volume=musicAllowed()?preferences.musicVolume/100*(outputCompressor?1.5:0.9)*(narrationActive ? .13 : ctx.currentTime<duckUntil ? .30 : 1):0;
  musicBus.gain.setTargetAtTime(volume,ctx.currentTime,.06);
 }
 export function setMusicScene(mode,playing=true,remaining=null,duration=10){

@@ -9,6 +9,7 @@ const guides={
  stats:['Meu progresso','Veja quantas respostas corretas você deu.','Acompanhe os níveis concluídos e o desempenho por tabuada.','Pratique as multiplicações em que tem mais dificuldade.'],
  general:['Orientações gerais','Escolha uma das quatro aventuras no menu.','Escolha seu nível de dificuldade.','No celular, gire o aparelho na horizontal para jogar.','O botão de pausa interrompe o tempo nos jogos com movimento.','O progresso fica salvo neste navegador.']
 };
+export const guideText=topic=>[...(guides[topic]||guides.general)];
 // The help is rendered locally, even when the third-party service is unavailable.
 export function setupLibrasGuide(){
  const $=id=>document.getElementById(id);

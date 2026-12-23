@@ -1,3 +1,4 @@
+import {narrateQuestion,narrateFeedback,narrateOutcome,stopVoice,voiceHolding} from '../core/voice.js';
 import {activeScene} from '../core/shop.js';
 import {playSound,playAnswerSound,timerSound,setMusicScene} from '../core/audio.js';
 import {LEVELS,tablesLabel} from '../core/math-engine.js';
@@ -24,6 +25,7 @@ export function createEscape({profile,persist,updateHeader}){
  }
  function sync(){
   const g=current(),p=profile(),l=level(),pending=g.phase==='opening'||g.phase==='feedback';
+  narrateQuestion('escape',g);narrateOutcome('escape',g);
   setMusicScene('escape',!['paused','won','lost'].includes(g.phase),g.phase==='active'?g.remaining:null,g.duration||10);
   const room=Math.min(ESCAPE_TARGET,g.escaped+(g.phase==='opening'?0:1));
   text('escape-room','Sala '+room+' de '+ESCAPE_TARGET);
@@ -61,6 +63,7 @@ export function createEscape({profile,persist,updateHeader}){
  }
  function prepare(){const g=current();if(g.phase==='ready')startEscapeRound(g,level(),profile().stats);lastTime=performance.now();checkpoint=0;save();sync();}
  function pause(){
+  stopVoice('escape');
   if(!visible)return;const g=current();if(g.phase==='active')g.phase='paused';else if(g.phase==='opening'||g.phase==='feedback')settleEscape(g);
   transition=0;shownShrink=shrinkFraction(g);save();sync();
  }
@@ -76,17 +79,17 @@ export function createEscape({profile,persist,updateHeader}){
  }
  function submit(value){
   const g=current();if(!visible||g.phase!=='active')return;
-  const f=answerEscape(g,profile(),level(),value);if(!f)return;playAnswerSound(f,{door:true});
+  const f=answerEscape(g,profile(),level(),value);if(!f)return;playAnswerSound(f,{door:true});narrateFeedback('escape',f,g.phase);
   transition=0;checkpoint=0;lastTime=performance.now();save();sync();
  }
  function tick(now){
   if(!visible)return;
   const raw=Math.max(0,(now-lastTime)/1000);lastTime=now;clock+=Math.min(raw,.1);const g=current();
   if(g.phase==='active'&&!document.hidden){
-   g.remaining=Math.max(0,g.remaining-raw);
+   if(!voiceHolding('escape'))g.remaining=Math.max(0,g.remaining-raw);
    if(g.remaining<=0)submit(null);
-   else{timerSound(g);checkpoint+=raw;if(checkpoint>=1){checkpoint=0;persist();}}
-  }else if(['opening','feedback'].includes(g.phase)&&!document.hidden){
+   else{if(!voiceHolding('escape'))timerSound(g);checkpoint+=raw;if(checkpoint>=1){checkpoint=0;persist();}}
+  }else if(['opening','feedback'].includes(g.phase)&&!document.hidden&&!voiceHolding('escape')){
    transition+=raw;
    if(transition>=(g.phase==='opening'?OPEN_TIME:g.feedback?.timeout?TIMEOUT_FEEDBACK:FEEDBACK_TIME)){
     const go=settleEscape(g);transition=0;shownShrink=shrinkFraction(g);
@@ -113,5 +116,5 @@ export function createEscape({profile,persist,updateHeader}){
   $('escape-confetti').replaceChildren();renderLevels();save();sync();frame=requestAnimationFrame(tick);
  }
  function hide(){if(visible){pause();visible=false;cancelAnimationFrame(frame);}}
- return {show,hide,pause};
+ return {show,hide,pause,getState:current};
 }

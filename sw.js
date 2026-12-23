@@ -1,12 +1,14 @@
-/* Tabuada Adventures v25.3-libras-warmup: scope-relative, atomic app-shell cache. */
+/* Tabuada Adventures v26.2-voice-icon: scope-relative, atomic app-shell cache. */
 // Increment the cache version whenever any precached file changes.
-const VERSION='v25.3-libras-warmup';
+const VERSION='v26.2-voice-icon';
 const SCOPE=self.registration.scope;
 const PREFIX='tabuada-adventures:'+SCOPE+':';
 const CACHE=PREFIX+VERSION;
 const FILES=[
  "css/landscape.css",
  "css/libras.css",
+ "css/voice.css",
+ "js/core/voice.js",
  "js/core/libras-guide.js",
  "css/pwa.css",
  "css/rewards.css",

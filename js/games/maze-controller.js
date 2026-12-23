@@ -1,3 +1,4 @@
+import {questionText,narrateQuestion,narrateFeedback,narrateOutcome,stopVoice,voiceHolding} from '../core/voice.js';
 import {activeScene} from '../core/shop.js';
 import {playSound,playAnswerSound,timerSound,setMusicScene} from '../core/audio.js';
 import {LEVELS,tablesLabel} from '../core/math-engine.js';
@@ -25,6 +26,9 @@ export function createMaze({profile,persist,updateHeader}){
  }
  function sync(now=performance.now()){
   const g=current(),p=profile(),l=level(),active=g.phase==='active'||g.phase==='between';
+  const label=g.question?questionText(g.question,'maze').join(' '):'Cenário do jogo. Use os controles de movimento.';
+  if(canvas.getAttribute('aria-label')!==label)canvas.setAttribute('aria-label',label);
+  narrateQuestion('maze',g);narrateOutcome('maze',g);
   setMusicScene('maze',!['paused','won','lost'].includes(g.phase),g.phase==='active'?g.remaining:null,g.duration||10);
   text('maze-world',activeScene(p).id==='classic'?LEVELS[l].world:activeScene(p).name);text('maze-round','Rodada '+g.round);
   text('maze-question',g.question?g.question.a+' × '+g.question.b+' = ?':'Prepare-se!');
@@ -49,6 +53,7 @@ export function createMaze({profile,persist,updateHeader}){
   drawMaze(canvas,g,l,p.avatar,move,now,preview,activeScene(p));
  }
  function pause(){
+  stopVoice('maze');
   if(!visible)return;const g=current();if(g.phase==='active')g.phase='paused';else if(g.phase==='between')nextMazeRound(g);
   release();move=null;transition=0;save();sync();
  }
@@ -61,7 +66,7 @@ export function createMaze({profile,persist,updateHeader}){
   release();move=null;nextMove=0;checkpoint=0;transition=0;lastTime=performance.now();playSound('start');save();sync();canvas.focus({preventScroll:true});if(!document.body.classList.contains('compact-play')&&window.innerWidth<=700)$('maze-shell').scrollIntoView({block:'start',behavior:'instant'});
  }
  function submit(value){
-  const g=current(),f=answerMaze(g,profile(),level(),value);if(!f)return;playAnswerSound(f);
+  const g=current(),f=answerMaze(g,profile(),level(),value);if(!f)return;playAnswerSound(f);narrateFeedback('maze',f,g.phase);
   transition=0;checkpoint=0;release();save();sync();
   if(g.phase==='won'){playSound('victory',.65);fillConfetti($('maze-confetti'));renderLevels();}else if(g.phase==='lost')playSound('lost',1.2);
  }
@@ -77,10 +82,10 @@ export function createMaze({profile,persist,updateHeader}){
   if(!visible)return;const raw=Math.max(0,(now-lastTime)/1000);lastTime=now;const g=current();
   if(move&&now-move.at>=move.duration)move=null;
   if(g.phase==='active'&&!document.hidden){
-   g.remaining=Math.max(0,g.remaining-raw);
+   if(!voiceHolding('maze'))g.remaining=Math.max(0,g.remaining-raw);
    if(g.remaining<=0)submit(null);
-   else{timerSound(g);const dir=[...held].at(-1);if(dir)tryMove(dir,now);if(g.phase==='active'){checkpoint+=raw;if(checkpoint>=1){checkpoint=0;persist();}}}
-  }else if(g.phase==='between'&&!document.hidden){
+   else{if(!voiceHolding('maze'))timerSound(g);const dir=[...held].at(-1);if(dir)tryMove(dir,now);if(g.phase==='active'){checkpoint+=raw;if(checkpoint>=1){checkpoint=0;persist();}}}
+  }else if(g.phase==='between'&&!document.hidden&&!voiceHolding('maze')){
    transition+=raw;if(transition>=FEEDBACK){nextMazeRound(g);startMazeRound(g,level(),profile().stats);transition=0;move=null;nextMove=0;lastTime=now;checkpoint=0;save();}
   }
   sync(now);frame=requestAnimationFrame(tick);
@@ -103,5 +108,5 @@ export function createMaze({profile,persist,updateHeader}){
   visible=true;cancelAnimationFrame(frame);release();move=null;transition=0;nextMove=0;lastTime=performance.now();$('maze-confetti').replaceChildren();renderLevels();save();sync();frame=requestAnimationFrame(tick);
  }
  function hide(){if(visible){pause();visible=false;cancelAnimationFrame(frame);release();}}
- return {show,hide,pause};
+ return {show,hide,pause,getState:current};
 }
