@@ -1,3 +1,4 @@
+import {ADVENTURES,renderRecommendation} from './core/exploration.js';
 import {setupAchievementShare,openAchievement,victoryCard,progressCard} from './core/share.js';
 import {availableVoices,voiceSupported,voicePreferences,configureVoice,speakVoice,stopVoice,questionText,narrateQuestion,narrateFeedback,narrateOutcome,voiceHolding} from './core/voice.js';
 import {setupLibrasGuide,guideText} from './core/libras-guide.js';
@@ -122,12 +123,13 @@ function showVictory(g,p){
  $('victory-reward').textContent='+'+g.feedback.reward+' moedas na última jogada!';
  fillConfetti($('victory-confetti'));
  $('victory-share').onclick=()=>openAchievement(victoryCard(p,g,'game',p.level));
+ renderRecommendation($('victory-recommend'),p,'game',p.level,true,chooseAdventure);
  $('victory-dialog').showModal();
 }
 function updateHeader(){const p=profile();$('avatar').textContent=p.avatar;$('profile-name').textContent=p.name;$('total-coins').textContent=p.coins;$('reward-nav-dot').hidden=!missionStatus(p).some(m=>!m.claimed&&m.progress>=m.goal);$('compact-menu-dot').hidden=$('reward-nav-dot').hidden;}
-const platform=createPlatform({profile,persist,updateHeader});
-const escape=createEscape({profile,persist,updateHeader});
-const maze=createMaze({profile,persist,updateHeader});
+const platform=createPlatform({profile,persist,updateHeader,chooseAdventure});
+const escape=createEscape({profile,persist,updateHeader,chooseAdventure});
+const maze=createMaze({profile,persist,updateHeader,chooseAdventure});
 const shop=createShop({profile,persist,updateHeader,playSound});
 const rewards=createRewards({profile,persist,updateHeader,playSound});
 function refresh(){updateHeader();if(view==='rewards'){rewards.render();persist();return;}if(view==='shop'){shop.render();return;}if(view==='platform'){platform.show();return;}if(view==='escape'){escape.show();return;}if(view==='maze'){maze.show();return;}const g=game();ensureLives(g);if(g.phase==='feedback')next(g);preparePenalty(g);if(g.phase==='question'&&!Number.isFinite(g.remaining))g.remaining=BOARD_TIME;persist();const p=profile();$('avatar').textContent=p.avatar;$('profile-name').textContent=p.name;$('total-coins').textContent=p.coins;renderLevels();renderBoard();renderLives(game());renderTurn();if(view==='stats')renderStats();}
@@ -150,12 +152,18 @@ function renderTurn(){const p=profile(),g=game(),host=$('turn-content');if(view=
  const clock=put(host,'div','board-clock');const label=put(clock,'strong','',Math.ceil(g.remaining)+'s');label.id='board-time';const bar=put(clock,'div','board-time-track');const fill=put(bar,'div','board-time-fill');fill.id='board-time-fill';fill.style.width=(g.remaining/BOARD_TIME*100)+'%';clock.setAttribute('aria-label','Tempo para responder');
  put(host,'div','question',g.question.a+' × '+g.question.b+' = ?').setAttribute('aria-label','Quanto é '+g.question.a+' vezes '+g.question.b+'?');put(host,'p','','Escolha a resposta correta');const a=put(host,'div','answers');for(const v of g.question.options)a.append(button(String(v),'answer',()=>playAnswer(v)));}
  else {const f=g.feedback,won=g.phase==='won',lost=g.phase==='lost';$('turn-label').textContent=won?'CONQUISTA':lost?'FIM DA PARTIDA':'RESULTADO';put(host,'div','result-icon',won?'🏆':lost?'💔':f.correct?'🌟':'💪');put(host,'h2','',won?'Tesouro encontrado!':lost?'Suas vidas acabaram!':f.correct?'Muito bem!':'Vamos tentar de novo!');put(host,'p','',f.operation+' = '+f.result+(f.correct||f.timeout?'':' (você marcou '+f.selected+')'));put(host,'div','notice'+(f.correct?'':' wrong'),f.correct?'Avançou '+houses(f.moved)+' • +'+f.reward+' 🪙':penaltyMessage(f));
- if(won||lost){if(won)host.append(button('Compartilhar conquista','achievement-share',()=>openAchievement(victoryCard(p,g,'game',p.level))));if(g.ended){$('turn-label').textContent='PARTIDA ENCERRADA';host.append(button('Nova partida','primary',restartAdventure));}else{const actions=put(host,'div','finish-actions');actions.append(button('Jogar novamente','primary',restartAdventure),button('Encerrar partida','finish-secondary',endBoard));}}else{next(g);refresh();}}
+ if(won||lost){if(won)host.append(button('Compartilhar conquista','achievement-share',()=>openAchievement(victoryCard(p,g,'game',p.level))));if(won){const rec=put(host,'section','adventure-recommend');rec.setAttribute('aria-label','Outras aventuras');renderRecommendation(rec,p,'game',p.level,true,chooseAdventure);}if(g.ended){$('turn-label').textContent='PARTIDA ENCERRADA';host.append(button('Nova partida','primary',restartAdventure));}else{const actions=put(host,'div','finish-actions');actions.append(button('Jogar novamente','primary',restartAdventure),button('Encerrar partida','finish-secondary',endBoard));}}else{next(g);refresh();}}
 }
 function renderStats(){const p=profile(),host=$('stats-content');host.replaceChildren();let right=0,wrong=0;for(const s of Object.values(p.stats)){right+=s.right;wrong+=s.wrong;}const cards=put(host,'div','stats-grid');for(const [n,label] of [[right,'Respostas corretas'],[(right+wrong)?Math.round(right/(right+wrong)*100)+'%':'—','Taxa de acerto'],[(Object.keys(p.completed).length+Object.keys(p.platformCompleted||{}).length+Object.keys(p.escapeCompleted||{}).length+Object.keys(p.mazeCompleted||{}).length)+'/16','Níveis concluídos']]){const c=put(cards,'div','stat-box');put(c,'b','',n);put(c,'p','',label);}
  host.append(button('Compartilhar meu progresso','achievement-share progress-share',()=>openAchievement(progressCard(p))));
  const table=put(host,'div','stats-table');put(table,'h2','','Desempenho por tabuada');for(let a=1;a<=10;a++){let r=0,w=0;for(let b=1;b<=10;b++){const s=p.stats[a+'x'+b];if(s){r+=s.right;w+=s.wrong;}}const pct=r+w?Math.round(r/(r+w)*100):0;const row=put(table,'div','stat-row');put(row,'span','','Tabuada do '+a);const bar=put(row,'div','progress');const fill=put(bar,'div');fill.style.width=pct+'%';put(row,'span','',r+w?pct+'% ('+(r+w)+')':'Sem treino');}
  const difficult=Object.entries(p.stats).filter(([,s])=>s.wrong>0).sort((a,b)=>b[1].wrong-a[1].wrong).slice(0,3);put(table,'p','empty',difficult.length?'🎯 Para praticar: '+difficult.map(([key])=>key.replace('x',' × ')).join(', '):'Jogue mais para descobrir quais operações precisam de treino.');}
+function chooseAdventure(to,level){
+ if(busy)return;const a=ADVENTURES.find(a=>a.id===to);if(!a)return;
+ if($('victory-dialog').open)$('victory-dialog').close();
+ profile()[a.level]=level;nav(to);
+ const target=document.getElementById(to==='game'?'nav-game':'nav-'+to);target?.focus({preventScroll:true});
+}
 function nav(to){if(busy)return;stopVoice();hideAnswerToast();if(view==='platform')platform.hide();if(view==='escape')escape.hide();if(view==='maze')maze.hide();view=to;document.body.classList.toggle('view-stats',to==='stats');$('game-view').hidden=to!=='game';$('platform-view').hidden=to!=='platform';$('escape-view').hidden=to!=='escape';$('maze-view').hidden=to!=='maze';$('stats-view').hidden=to!=='stats';$('shop-view').hidden=to!=='shop';$('rewards-view').hidden=to!=='rewards';$('nav-game').classList.toggle('active',to==='game');$('nav-platform').classList.toggle('active',to==='platform');$('nav-escape').classList.toggle('active',to==='escape');$('nav-maze').classList.toggle('active',to==='maze');$('nav-stats').classList.toggle('active',to==='stats');$('nav-shop').classList.toggle('active',to==='shop');$('nav-rewards').classList.toggle('active',to==='rewards');if(to==='platform')platform.show();else if(to==='escape')escape.show();else if(to==='maze')maze.show();else if(to==='stats'){setMusicScene('stats',false);renderStats();}else if(to==='shop'){setMusicScene('stats',false);shop.open();}else if(to==='rewards'){setMusicScene('stats',false);updateHeader();rewards.open();}else refresh();}
 $('victory-dialog').addEventListener('close',()=>$('victory-confetti').replaceChildren());
 $('nav-game').onclick=()=>nav('game');$('nav-platform').onclick=()=>nav('platform');$('open-platform').onclick=()=>nav('platform');$('nav-escape').onclick=()=>nav('escape');$('open-escape').onclick=()=>nav('escape');$('nav-maze').onclick=()=>nav('maze');$('open-maze').onclick=()=>nav('maze');$('nav-stats').onclick=()=>nav('stats');$('nav-shop').onclick=()=>nav('shop');$('nav-rewards').onclick=()=>nav('rewards');

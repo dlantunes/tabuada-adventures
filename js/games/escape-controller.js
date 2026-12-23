@@ -1,3 +1,4 @@
+import {renderRecommendation} from '../core/exploration.js';
 import {openAchievement,victoryCard} from '../core/share.js';
 import {narrateQuestion,narrateFeedback,narrateOutcome,stopVoice,voiceHolding} from '../core/voice.js';
 import {activeScene} from '../core/shop.js';
@@ -9,7 +10,7 @@ import {drawExpressiveHead} from './escape-expressions.js';
 import {drawEscape} from './escape-render.js';
 import {fillConfetti,reducedMotion} from './board-animations.js';
 const OPEN_TIME=1.55,FEEDBACK_TIME=1.65,TIMEOUT_FEEDBACK=3.2;
-export function createEscape({profile,persist,updateHeader}){
+export function createEscape({profile,persist,updateHeader,chooseAdventure}){
  const $=id=>document.getElementById(id),canvas=$('escape-canvas');
  let visible=false,frame=0,lastTime=0,checkpoint=0,transition=0,shownShrink=0,clock=0,renderedQuestion=null,renderedPhase=null;
  const level=()=>profile().escapeLevel??0,current=()=>escapeGame(profile(),level());
@@ -47,6 +48,7 @@ export function createEscape({profile,persist,updateHeader}){
   const terminal=g.phase==='won'||g.phase==='lost';
   $('escape-end').hidden=!terminal||!!g.ended;
   $('escape-share').hidden=g.phase!=='won';
+  renderRecommendation($('escape-recommend'),p,'escape',l,g.phase==='won',chooseAdventure);
   if(terminal){text('escape-action',g.ended?'Nova partida':'Jogar novamente');if(g.ended){text('escape-overlay-title','Partida encerrada');text('escape-overlay-message','Resultado salvo. Escolha outra aventura ou inicie nova partida.');}}
   const sad=g.phase==='lost'&&g.feedback?.timeout&&!g.ended;
   $('escape-sad-face').hidden=!sad;$('escape-overlay-icon').hidden=!!sad;

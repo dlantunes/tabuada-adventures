@@ -1,3 +1,4 @@
+import {migrateExploration,recordExploration,exploredCount} from './exploration.js';
 // The calendar follows the device's local day. All rewards are per profile.
 export const MODES=['board','platform','escape','maze'];
 const COMPLETED=['completed','platformCompleted','escapeCompleted','mazeCompleted'];
@@ -22,6 +23,7 @@ export const MEDALS=[
  {id:'maze',icon:'🧩',name:'Mestre do labirinto',desc:'Conclua um nível do Labirinto.',goal:1,value:p=>count(p,'mazeCompleted')},
  {id:'half',icon:'🏅',name:'Herói das aventuras',desc:'Conclua 8 níveis diferentes.',goal:8,value:completed},
  {id:'all',icon:'👑',name:'Lenda da multiplicação',desc:'Conclua os 16 níveis dos quatro jogos.',goal:16,value:completed},
+ {id:'worlds',icon:'🌎',name:'Explorador de mundos',desc:'Tente pelo menos um desafio em cada uma das quatro modalidades.',goal:4,value:exploredCount},
  {id:'daily',icon:'📅',name:'Dia perfeito',desc:'Resgate as 3 missões de um mesmo dia.',goal:3,value:p=>p.rewards.bestDailyClaims}
 ];
 export function ensureRewards(p){
@@ -43,6 +45,7 @@ export function unlockMedals(p,date=new Date()){
 // Historical counts and completed levels are authoritative; historical daily missions are not invented.
 export function migrateRewards(p){
  const r=ensureRewards(p);
+ migrateExploration(p);
  for(const k of ['games','platformGames','escapeGames','mazeGames']){
   for(const g of Object.values(p[k]||{}))r.bestStreak=Math.max(r.bestStreak,Number(g?.streak)||0);
  }
@@ -50,6 +53,7 @@ export function migrateRewards(p){
 }
 export function recordAnswer(p,mode,correct,gameStreak=0,date=new Date()){
  const d=daily(p,date),r=ensureRewards(p);
+ recordExploration(p,mode);
  if(correct){d.right++;d.modes[mode]=true;d.streak++;d.best=Math.max(d.streak,d.best);r.bestStreak=Math.max(r.bestStreak,d.best,gameStreak);}
  else d.streak=0;
  return unlockMedals(p,date);

@@ -1,3 +1,4 @@
+import {renderRecommendation} from '../core/exploration.js';
 import {openAchievement,victoryCard} from '../core/share.js';
 import {questionText,narrateQuestion,narrateFeedback,narrateOutcome,stopVoice,voiceHolding} from '../core/voice.js';
 import {activeScene} from '../core/shop.js';
@@ -8,7 +9,7 @@ import {MAZE_TARGET,newMaze,mazeGame,startMazeRound,generateMaze,moveMaze,touche
 import {drawMaze} from './maze-render.js';
 import {fillConfetti,reducedMotion} from './board-animations.js';
 const STEP=135,FEEDBACK=1.6;
-export function createMaze({profile,persist,updateHeader}){
+export function createMaze({profile,persist,updateHeader,chooseAdventure}){
  const $=id=>document.getElementById(id),canvas=$('maze-canvas');
  const preview=generateMaze([1,2,3,4,5]);
  let visible=false,frame=0,lastTime=0,checkpoint=0,transition=0,move=null,nextMove=0;
@@ -48,6 +49,7 @@ export function createMaze({profile,persist,updateHeader}){
   const terminal=g.phase==='won'||g.phase==='lost';
   $('maze-end').hidden=!terminal||!!g.ended;
   $('maze-share').hidden=g.phase!=='won';
+  renderRecommendation($('maze-recommend'),p,'maze',l,g.phase==='won',chooseAdventure);
   if(terminal){text('maze-action',g.ended?'Nova partida':'Jogar novamente');if(g.ended){text('maze-overlay-title','Partida encerrada');text('maze-overlay-message','Resultado salvo. Escolha outra aventura ou inicie nova partida.');}}
   const f=$('maze-feedback');f.hidden=g.phase!=='between';
   if(!f.hidden){f.className='maze-feedback '+(g.feedback.correct?'good':'bad');text('maze-feedback',(g.feedback.correct?'✓ Muito bem!':g.feedback.timeout?'⏳ Tempo esgotado!':'✕ Tente novamente!')+' '+g.feedback.operation+' = '+g.feedback.result+(g.feedback.correct?' · +1 🪙':' · −1 vida'));}

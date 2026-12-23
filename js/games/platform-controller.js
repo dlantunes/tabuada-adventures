@@ -1,3 +1,4 @@
+import {renderRecommendation} from '../core/exploration.js';
 import {openAchievement,victoryCard} from '../core/share.js';
 import {questionText,narrateQuestion,narrateFeedback,narrateOutcome,stopVoice,voiceHolding} from '../core/voice.js';
 import {activeScene} from '../core/shop.js';
@@ -7,7 +8,7 @@ import {MAX_LIVES} from '../core/storage.js';
 import {TARGET,ROUND_TIME,freshPlatform,platformGame,startRound,jump,stepPhysics,touchedOption,answerPlatform} from './platform-engine.js';
 import {drawPlatform} from './platform-render.js';
 import {fillConfetti,reducedMotion} from './board-animations.js';
-export function createPlatform({profile,persist,updateHeader}){
+export function createPlatform({profile,persist,updateHeader,chooseAdventure}){
  const $=id=>document.getElementById(id),canvas=$('platform-canvas');
  let visible=false,frame=0,lastTime=0,checkpoint=0,between=0,clock=0;
  const held=new Set();let jumpQueued=false;
@@ -44,6 +45,7 @@ export function createPlatform({profile,persist,updateHeader}){
   const terminal=g.phase==='won'||g.phase==='lost';
   $('platform-end').hidden=!terminal||!!g.ended;
   $('platform-share').hidden=g.phase!=='won';
+  renderRecommendation($('platform-recommend'),p,'platform',l,g.phase==='won',chooseAdventure);
   if(terminal){text('platform-action',g.ended?'Nova partida':'Jogar novamente');if(g.ended){text('platform-overlay-title','Partida encerrada');text('platform-overlay-message','Resultado salvo. Escolha outra aventura ou inicie nova partida.');}}
   const f=$('platform-feedback');
   f.hidden=g.phase!=='between';

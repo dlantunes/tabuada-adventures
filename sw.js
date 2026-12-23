@@ -1,6 +1,6 @@
-/* Tabuada Adventures v27-achievement-share: scope-relative, atomic app-shell cache. */
+/* Tabuada Adventures v28-explore-adventures: scope-relative, atomic app-shell cache. */
 // Increment the cache version whenever any precached file changes.
-const VERSION='v27-achievement-share';
+const VERSION='v28-explore-adventures';
 const SCOPE=self.registration.scope;
 const PREFIX='tabuada-adventures:'+SCOPE+':';
 const CACHE=PREFIX+VERSION;
@@ -9,6 +9,8 @@ const FILES=[
  "css/libras.css",
  "css/voice.css",
  "css/share.css",
+ "css/exploration.css",
+ "js/core/exploration.js",
  "js/core/share.js",
  "js/core/voice.js",
  "js/core/libras-guide.js",

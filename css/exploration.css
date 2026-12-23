@@ -1,0 +1,43 @@
+.adventure-recommend[hidden]{display:none!important}
+.adventure-recommend{width:100%;min-width:0;text-align:left;margin:12px 0 0;padding:12px;background:#eef5e6;border:1px solid #b5d5b7;border-radius:12px;color:#173b43}
+.adventure-recommend .recommend-title{font-size:17px;line-height:1.2;margin:0 0 4px;color:#173b43;font-weight:850}
+.recommend-reason{font-size:12px;color:#496958;line-height:1.25;margin-bottom:8px}
+.recommend-main{display:flex;align-items:center;gap:9px;text-align:left;width:100%;min-height:48px;background:#287b54;color:white;border:1px solid #216342;border-radius:10px;padding:9px 10px;cursor:pointer}
+.recommend-main:hover{background:#216746}
+.recommend-icon{font-size:25px;flex:none}
+.recommend-copy{display:flex;flex-direction:column;min-width:0;gap:3px}
+.recommend-copy strong{font-size:15px;line-height:1.12;overflow-wrap:anywhere}
+.recommend-copy small{font-size:12px;line-height:1.2;color:#e7f4e4}
+.recommend-other{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:8px}
+.recommend-also{font-size:12px;color:#496958;width:100%}
+.recommend-alt{display:inline-flex;align-items:center;justify-content:center;flex:1;min-height:34px;padding:5px;border-radius:8px;border:1px solid #a6c4a5;background:#fff;color:#205b40;font-size:12px;font-weight:750;cursor:pointer;white-space:nowrap}
+.recommend-alt:hover{background:#dcefd8}
+.recommend-main:focus-visible,.recommend-alt:focus-visible{outline:3px solid #e9b64b;outline-offset:2px}
+.victory-dialog{max-height:calc(100dvh - 18px);overflow:auto}
+.platform-overlay-card:has(.adventure-recommend:not([hidden])){max-height:100%;overflow:auto;max-width:420px}
+.platform-overlay:has(.adventure-recommend:not([hidden])){overflow:auto}
+#turn-content:has(.adventure-recommend){overflow:auto;justify-content:flex-start!important}
+#turn-content .adventure-recommend{margin:0}
+@media(orientation:landscape) and (max-height:650px){
+ .compact-play .victory-dialog:has(.adventure-recommend){width:min(700px,94vw)}
+ .compact-play .victory-content:has(.adventure-recommend),.compact-play .platform-overlay-card:has(.adventure-recommend:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:10px;align-items:center}
+ .compact-play .victory-content:has(.adventure-recommend)>:not(.adventure-recommend),.compact-play .platform-overlay-card:has(.adventure-recommend:not([hidden]))>:not(.adventure-recommend){grid-column:1;min-width:0}
+ .compact-play .victory-content>.adventure-recommend,.compact-play .platform-overlay-card>.adventure-recommend{grid-column:2;grid-row:1/span 8;align-self:center;margin:0}
+ .compact-play .platform-overlay-card:has(.adventure-recommend:not([hidden])){width:min(680px,98%);max-width:680px;padding:6px 10px;row-gap:0}
+ .compact-play .platform-overlay-card:has(.adventure-recommend:not([hidden]))>span{margin:1px auto;font-size:24px}
+ .compact-play .platform-overlay-card:has(.adventure-recommend:not([hidden])) h2{margin:2px 0;font-size:15px}
+ .compact-play .platform-overlay-card:has(.adventure-recommend:not([hidden])) p{margin:2px 0;font-size:12px}
+ .compact-play .adventure-recommend{padding:7px}
+ .compact-play .recommend-title{font-size:14px;line-height:1.1}
+ .compact-play .recommend-reason{font-size:11px;margin-bottom:4px}
+ .compact-play .recommend-main{min-height:36px;padding:5px 6px;gap:5px}
+ .compact-play .recommend-copy strong{font-size:13px}
+ .compact-play .recommend-copy small{font-size:11px}
+ .compact-play .recommend-icon{font-size:21px}
+ .compact-play .recommend-other{gap:4px;margin-top:4px}
+ .compact-play .recommend-alt{min-height:28px;font-size:11px;padding:3px}
+}
+.victory-content>.adventure-recommend,.platform-overlay-card>.adventure-recommend{margin:0 0 10px}
+.victory-content:has(.adventure-recommend:not([hidden])) .finish-actions>.primary,.platform-overlay-card:has(.adventure-recommend:not([hidden])) .finish-actions>.primary,#turn-content:has(.adventure-recommend) .finish-actions>.primary{background:#f2f7ed;color:#23543c;border:1px solid #9fb9a6;box-shadow:none}
+.victory-content:has(.adventure-recommend:not([hidden])) .finish-actions>.primary:hover,.platform-overlay-card:has(.adventure-recommend:not([hidden])) .finish-actions>.primary:hover,#turn-content:has(.adventure-recommend) .finish-actions>.primary:hover{background:#e4f0df}
+@media(orientation:landscape) and (max-height:650px){.compact-play .victory-content>.adventure-recommend,.compact-play .platform-overlay-card>.adventure-recommend{margin:0}}
