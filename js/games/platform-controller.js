@@ -1,3 +1,4 @@
+import {openAchievement,victoryCard} from '../core/share.js';
 import {questionText,narrateQuestion,narrateFeedback,narrateOutcome,stopVoice,voiceHolding} from '../core/voice.js';
 import {activeScene} from '../core/shop.js';
 import {playSound,playAnswerSound,timerSound,setMusicScene} from '../core/audio.js';
@@ -42,6 +43,7 @@ export function createPlatform({profile,persist,updateHeader}){
   }
   const terminal=g.phase==='won'||g.phase==='lost';
   $('platform-end').hidden=!terminal||!!g.ended;
+  $('platform-share').hidden=g.phase!=='won';
   if(terminal){text('platform-action',g.ended?'Nova partida':'Jogar novamente');if(g.ended){text('platform-overlay-title','Partida encerrada');text('platform-overlay-message','Resultado salvo. Escolha outra aventura ou inicie nova partida.');}}
   const f=$('platform-feedback');
   f.hidden=g.phase!=='between';
@@ -108,6 +110,7 @@ export function createPlatform({profile,persist,updateHeader}){
   const up=()=>{held.delete(key);b.classList.remove('held');};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);
   b.addEventListener('click',e=>{if(e.detail===0&&canControl()){if(key==='jump')jumpQueued=true;else{held.add(key);setTimeout(()=>held.delete(key),180);}}});
  });
+ $('platform-share').onclick=()=>openAchievement(victoryCard(profile(),current(),'platform',level()));
  $('platform-end').onclick=()=>{const g=current();if(!['won','lost'].includes(g.phase))return;g.ended=true;$('platform-confetti').replaceChildren();save();sync();};
  $('platform-action').onclick=action;$('platform-pause').onclick=pause;
  $('platform-reset').onclick=()=>{pause();$('platform-reset-dialog').showModal();};

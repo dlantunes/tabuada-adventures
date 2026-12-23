@@ -1,3 +1,4 @@
+import {openAchievement,rewardCard} from './share.js';
 import {dateKey,missionStatus,claimMission,medalStatus} from './rewards.js';
 const $=id=>document.getElementById(id);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
@@ -47,6 +48,7 @@ export function createRewards({profile,persist,updateHeader,playSound}){
      persist();updateHeader();playSound('correct');render('Recebeu '+m.coins+' moedas! Continue a aventura.');
     };
    }else put(bottom,'span','reward-medal-state',done?'✓ Desbloqueada':'🔒 Ainda não conquistada');
+   if(done){const share=put(info,'button','achievement-share reward-share','Compartilhar');share.type='button';share.onclick=()=>openAchievement(rewardCard(p,item,tab==='missions'));}
   }
   $('rewards-status').textContent=message||(tab==='missions'?'Jogue qualquer aventura para avançar nas missões.':'As medalhas são desbloqueadas automaticamente e não expiram.');
  }

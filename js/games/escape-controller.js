@@ -1,3 +1,4 @@
+import {openAchievement,victoryCard} from '../core/share.js';
 import {narrateQuestion,narrateFeedback,narrateOutcome,stopVoice,voiceHolding} from '../core/voice.js';
 import {activeScene} from '../core/shop.js';
 import {playSound,playAnswerSound,timerSound,setMusicScene} from '../core/audio.js';
@@ -45,6 +46,7 @@ export function createEscape({profile,persist,updateHeader}){
   }
   const terminal=g.phase==='won'||g.phase==='lost';
   $('escape-end').hidden=!terminal||!!g.ended;
+  $('escape-share').hidden=g.phase!=='won';
   if(terminal){text('escape-action',g.ended?'Nova partida':'Jogar novamente');if(g.ended){text('escape-overlay-title','Partida encerrada');text('escape-overlay-message','Resultado salvo. Escolha outra aventura ou inicie nova partida.');}}
   const sad=g.phase==='lost'&&g.feedback?.timeout&&!g.ended;
   $('escape-sad-face').hidden=!sad;$('escape-overlay-icon').hidden=!!sad;
@@ -99,6 +101,7 @@ export function createEscape({profile,persist,updateHeader}){
   const target=shrinkFraction(g);shownShrink=reducedMotion()?target:shownShrink+(target-shownShrink)*Math.min(1,raw*9);
   sync();frame=requestAnimationFrame(tick);
  }
+ $('escape-share').onclick=()=>openAchievement(victoryCard(profile(),current(),'escape',level()));
  $('escape-end').onclick=()=>{const g=current();if(!['won','lost'].includes(g.phase))return;g.ended=true;$('escape-confetti').replaceChildren();save();sync();};
  $('escape-action').onclick=action;$('escape-pause').onclick=pause;
  $('escape-reset').onclick=()=>{pause();$('escape-reset-dialog').showModal();};
