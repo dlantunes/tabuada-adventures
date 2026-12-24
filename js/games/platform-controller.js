@@ -1,3 +1,4 @@
+import {voiceInputHolding} from '../core/voice-commands.js';
 import {renderRecommendation} from '../core/exploration.js';
 import {openAchievement,victoryCard} from '../core/share.js';
 import {questionText,narrateQuestion,narrateFeedback,narrateOutcome,stopVoice,voiceHolding} from '../core/voice.js';
@@ -11,12 +12,12 @@ import {fillConfetti,reducedMotion} from './board-animations.js';
 export function createPlatform({profile,persist,updateHeader,chooseAdventure}){
  const $=id=>document.getElementById(id),canvas=$('platform-canvas');
  let visible=false,frame=0,lastTime=0,checkpoint=0,between=0,clock=0;
- const held=new Set();let jumpQueued=false;
+ const held=new Set();let jumpQueued=false,voiceDir=null,voiceUntil=0;
  const level=()=>profile().platformLevel??0;
  const current=()=>platformGame(profile(),level());
  function text(id,value){const e=$(id),v=String(value);if(e.textContent!==v)e.textContent=v;}
  function save(){persist();updateHeader();}
- function release(){held.clear();jumpQueued=false;document.querySelectorAll('[data-platform-control]').forEach(b=>b.classList.remove('held'));}
+ function release(){held.clear();jumpQueued=false;voiceDir=null;voiceUntil=0;document.querySelectorAll('[data-platform-control]').forEach(b=>b.classList.remove('held'));}
  function sync(){
   const g=current(),p=profile(),l=level();
   const label=g.question?questionText(g.question,'platform').join(' '):'Cenário do jogo. Use os controles de movimento.';
@@ -87,17 +88,17 @@ export function createPlatform({profile,persist,updateHeader,chooseAdventure}){
   if(!visible)return;
   const raw=Math.max(0,(now-lastTime)/1000);lastTime=now;const g=current();clock+=Math.min(raw,.1);
   if(g.phase==='active'&&!document.hidden){
-   if(!voiceHolding('platform'))g.remaining=Math.max(0,g.remaining-raw);
+   if(!voiceHolding('platform')&&!voiceInputHolding()&&!document.getElementById('mic-guide-dialog')?.open)g.remaining=Math.max(0,g.remaining-raw);
    if(g.remaining<=0)processAnswer(null);
    else{
-    if(!voiceHolding('platform'))timerSound(g);if(jumpQueued){if(jump(g.actor))playSound('jump');jumpQueued=false;}
-    const dir=(held.has('right')?1:0)-(held.has('left')?1:0);
+    if(!voiceHolding('platform')&&!voiceInputHolding()&&!document.getElementById('mic-guide-dialog')?.open)timerSound(g);if(jumpQueued){if(jump(g.actor))playSound('jump');jumpQueued=false;}
+    if(now>=voiceUntil)voiceDir=null;const dir=(held.has('right')?1:0)-(held.has('left')?1:0)||(voiceDir==='right'?1:voiceDir==='left'?-1:0);
     const oldX=g.actor.x;let dt=Math.min(raw,.12);
     while(dt>0&&g.phase==='active'){const part=Math.min(dt,1/120);stepPhysics(g.actor,dir,part);dt-=part;const hit=touchedOption(g);if(hit!==null){processAnswer(hit);break;}}
     if(g.phase==='active'&&g.actor.grounded&&Math.abs(g.actor.x-oldX)>.1)playSound('step');
     checkpoint+=raw;if(checkpoint>=1&&g.phase==='active'){checkpoint=0;persist();}
    }
-  }else if(g.phase==='between'&&!document.hidden&&!voiceHolding('platform')){
+  }else if(g.phase==='between'&&!document.hidden&&!voiceHolding('platform')&&!voiceInputHolding()&&!document.getElementById('mic-guide-dialog')?.open){
    between-=raw;if(between<=0){startRound(g,level(),profile().stats);lastTime=now;checkpoint=0;save();}
   }
   sync();frame=requestAnimationFrame(tick);
@@ -126,5 +127,6 @@ export function createPlatform({profile,persist,updateHeader,chooseAdventure}){
   release();$('platform-confetti').replaceChildren();visible=true;cancelAnimationFrame(frame);lastTime=performance.now();renderLevels();save();sync();frame=requestAnimationFrame(tick);
  }
  function hide(){if(visible){pause();visible=false;cancelAnimationFrame(frame);release();}}
- return {show,hide,pause,getState:current};
+ function voiceMove(dir){if(!canControl())return false;if(dir==='stop-move'){voiceDir=null;voiceUntil=0;return true;}if(dir==='jump'){jumpQueued=true;return true;}if(!['left','right'].includes(dir))return false;voiceDir=dir;voiceUntil=performance.now()+650;return true;}
+ return {show,hide,pause,getState:current,voiceMove};
 }

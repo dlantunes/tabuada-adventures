@@ -1,3 +1,4 @@
+import {voiceInputHolding} from '../core/voice-commands.js';
 import {renderRecommendation} from '../core/exploration.js';
 import {openAchievement,victoryCard} from '../core/share.js';
 import {questionText,narrateQuestion,narrateFeedback,narrateOutcome,stopVoice,voiceHolding} from '../core/voice.js';
@@ -86,10 +87,10 @@ export function createMaze({profile,persist,updateHeader,chooseAdventure}){
   if(!visible)return;const raw=Math.max(0,(now-lastTime)/1000);lastTime=now;const g=current();
   if(move&&now-move.at>=move.duration)move=null;
   if(g.phase==='active'&&!document.hidden){
-   if(!voiceHolding('maze'))g.remaining=Math.max(0,g.remaining-raw);
+   if(!voiceHolding('maze')&&!voiceInputHolding()&&!document.getElementById('mic-guide-dialog')?.open)g.remaining=Math.max(0,g.remaining-raw);
    if(g.remaining<=0)submit(null);
-   else{if(!voiceHolding('maze'))timerSound(g);const dir=[...held].at(-1);if(dir)tryMove(dir,now);if(g.phase==='active'){checkpoint+=raw;if(checkpoint>=1){checkpoint=0;persist();}}}
-  }else if(g.phase==='between'&&!document.hidden&&!voiceHolding('maze')){
+   else{if(!voiceHolding('maze')&&!voiceInputHolding()&&!document.getElementById('mic-guide-dialog')?.open)timerSound(g);const dir=[...held].at(-1);if(dir)tryMove(dir,now);if(g.phase==='active'){checkpoint+=raw;if(checkpoint>=1){checkpoint=0;persist();}}}
+  }else if(g.phase==='between'&&!document.hidden&&!voiceHolding('maze')&&!voiceInputHolding()&&!document.getElementById('mic-guide-dialog')?.open){
    transition+=raw;if(transition>=FEEDBACK){nextMazeRound(g);startMazeRound(g,level(),profile().stats);transition=0;move=null;nextMove=0;lastTime=now;checkpoint=0;save();}
   }
   sync(now);frame=requestAnimationFrame(tick);
@@ -113,5 +114,6 @@ export function createMaze({profile,persist,updateHeader,chooseAdventure}){
   visible=true;cancelAnimationFrame(frame);release();move=null;transition=0;nextMove=0;lastTime=performance.now();$('maze-confetti').replaceChildren();renderLevels();save();sync();frame=requestAnimationFrame(tick);
  }
  function hide(){if(visible){pause();visible=false;cancelAnimationFrame(frame);release();}}
- return {show,hide,pause,getState:current};
+ function voiceMove(dir){if(!canControl())return false;if(dir==='stop-move'){release();return true;}if(!['up','down','left','right'].includes(dir))return false;tryMove(dir,performance.now());return true;}
+ return {show,hide,pause,getState:current,voiceMove};
 }

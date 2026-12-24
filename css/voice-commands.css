@@ -1,0 +1,19 @@
+.mic-btn{display:inline-grid;place-items:center;flex:none;width:42px;min-width:42px;height:42px;padding:7px;background:#315963;color:white;border:1px solid #688990;border-radius:10px;cursor:pointer}
+.mic-btn svg{width:23px;height:23px}.mic-slash{display:block}.mic-btn[aria-pressed=true] .mic-slash{display:none}.mic-btn[aria-pressed=true]{background:#286c51;border-color:#b4e0bc}.mic-btn[data-state=listening]{background:#11723f;box-shadow:inset 0 0 0 2px #a6ecb9}.mic-btn[data-state=starting],.mic-btn[data-state=waiting]{background:#8a6224;color:#fff}
+.mic-status{position:fixed;z-index:1000;top:calc(env(safe-area-inset-top,0px) + 64px);left:50%;transform:translateX(-50%);max-width:min(94vw,560px);width:max-content;background:#173b43;color:#fff;border:1px solid #93b5ab;border-radius:10px;padding:8px 13px;font-weight:650;font-size:14px;box-shadow:0 3px 12px #0003;pointer-events:none}.mic-status[data-state=listening]{background:#246a48}.mic-status[data-state=off]{background:#704c24}
+.mic-command-list{padding:10px 12px;border-radius:12px;background:#eef5e8;color:#193b3c}.mic-command-list p{margin:7px 0}.mic-command-list strong{color:#225a43}
+#mic-dialog button:not(.close){width:100%;margin:5px 0;min-height:44px;border-radius:12px}#mic-dialog{max-height:90dvh;overflow:auto}
+.compact-play .topright #mic-btn{width:36px;min-width:36px;height:40px;min-height:40px;padding:5px}
+.compact-play .topbar .brand small{display:none}.compact-play .topbar .brand{gap:4px}.compact-play .topbar .brand-icon{width:28px;height:28px}.compact-play .topright{gap:3px}
+.compact-play .mic-status{top:calc(env(safe-area-inset-top,0px) + 52px);font-size:12px;padding:5px 9px}
+@media(max-width:650px){.mic-status{top:calc(env(safe-area-inset-top,0px) + 55px)}}
+@media(prefers-reduced-motion:reduce){.mic-btn{transition:none}}
+
+.mic-guide-btn{width:32px;min-width:32px;height:38px;border:1px solid #92aeb0;background:#315963;color:white;border-radius:10px;font-weight:900;font-size:20px;flex:none;padding:0}
+.compact-play .topright #mic-guide-btn{width:28px;min-width:28px;height:38px;padding:0}
+#mic-guide-dialog button:not(.close){width:100%;margin:5px 0;min-height:44px;border-radius:12px}
+#mic-heard{display:block;font-size:.78em;font-weight:500;opacity:.92}
+#mic-heard:empty{display:none}
+.mic-status[data-state=listening]{background:#173b43;border-color:#8bdf9c}
+.mic-status{max-width:min(94vw,440px);padding:6px 12px;font-size:13px}
+.compact-play .mic-status{top:calc(env(safe-area-inset-top,0px) + 48px)}

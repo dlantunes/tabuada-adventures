@@ -7,6 +7,8 @@ function load(){try{const p=JSON.parse(localStorage.getItem(KEY));return {automa
 let preferences=load(),job=null,serial=0;
 const seenQuestions=new WeakSet(),seenFeedback=new WeakSet(),seenOutcomes=new WeakSet();
 const synth=()=>globalThis.speechSynthesis;
+export const narrationBusy=()=>!!job;
+const narrationEvent=()=>globalThis.document?.dispatchEvent(new Event('tabuada-narration-change'));
 export const voiceSupported=()=>!!synth()&&typeof globalThis.SpeechSynthesisUtterance==='function';
 export const voicePreferences=()=>({...preferences});
 export function configureVoice(p={}){
@@ -29,7 +31,7 @@ function chosenVoice(){
 }
 function finish(id,status){
  if(!job||job.id!==id)return;
- const old=job;job=null;clearTimeout(old.timeout);setNarrationActive(false);
+ const old=job;job=null;clearTimeout(old.timeout);setNarrationActive(false);narrationEvent();
  old.onStatus?.(status);
 }
 export function stopVoice(mode){
@@ -43,7 +45,7 @@ export function speakVoice(parts,{mode='help',kind='manual',onStatus}={}){
  const queue=(Array.isArray(parts)?parts:[parts]).map(x=>String(x??'').trim()).filter(Boolean);
  if(!queue.length)return false;
  stopVoice();const id=++serial;job={id,mode,kind,timeout:null,onStatus,utterance:null};
- setNarrationActive(true);onStatus?.('Preparando a leitura…');
+ setNarrationActive(true);narrationEvent();onStatus?.('Preparando a leitura…');
  function next(){
   if(!job||job.id!==id)return;
   clearTimeout(job.timeout);

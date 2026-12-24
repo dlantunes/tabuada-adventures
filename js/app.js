@@ -1,6 +1,7 @@
+import {createVoiceCommands,recognitionSupported,resolveAnswer,voiceInputHolding} from './core/voice-commands.js';
 import {ADVENTURES,renderRecommendation} from './core/exploration.js';
 import {setupAchievementShare,openAchievement,victoryCard,progressCard} from './core/share.js';
-import {availableVoices,voiceSupported,voicePreferences,configureVoice,speakVoice,stopVoice,questionText,narrateQuestion,narrateFeedback,narrateOutcome,voiceHolding} from './core/voice.js';
+import {availableVoices,voiceSupported,voicePreferences,configureVoice,speakVoice,stopVoice,questionText,narrateQuestion,narrateFeedback,narrateOutcome,voiceHolding,narrationBusy} from './core/voice.js';
 import {setupLibrasGuide,guideText} from './core/libras-guide.js';
 import {setupPWA} from './core/pwa.js';
 import {dateKey,missionStatus,MEDALS} from './core/rewards.js';
@@ -16,10 +17,10 @@ import {animateDice,animateMovement,fillConfetti,reducedMotion} from './games/bo
 import {createPlatform} from './games/platform-controller.js';
 import {createEscape} from './games/escape-controller.js';
 import {createMaze} from './games/maze-controller.js';
-import {playSound,playAnswerSound,configureSound,soundPreferences,soundSupported,attachSoundUnlock,unlockSound,timerSound,setMusicScene} from './core/audio.js';
+import {playSound,playAnswerSound,configureSound,soundPreferences,soundSupported,attachSoundUnlock,unlockSound,timerSound,setMusicScene,setMicrophoneListening} from './core/audio.js';
 const $=id=>document.getElementById(id), state=load();
 setupAchievementShare();
-const avatars=FREE_HEROES;let chosen=avatars[0],view='game',busy=false,toastTimer=null;
+const avatars=FREE_HEROES;let chosen=avatars[0],view='game',busy=false,toastTimer=null,boardVoicePaused=false;
 const profile=()=>state.profiles.find(p=>p.id===state.active);
 const game=()=>profile().games[profile().level]||=(freshGame());
 const observedMedals=new Map(state.profiles.map(p=>[p.id,new Set(Object.keys(p.rewards?.medals||{}))]));
@@ -88,7 +89,7 @@ function renderLives(g,animateLoss=false){
  }
 }
 function endBoard(){stopVoice('game');const g=game();if(!['won','lost'].includes(g.phase))return;g.ended=true;hideAnswerToast();for(const id of ['victory-dialog','gameover-dialog'])if($(id).open)$(id).close();refresh();}
-function restartAdventure(){stopVoice('game');hideAnswerToast();profile().games[profile().level]=freshGame();refresh();}
+function restartAdventure(){boardVoicePaused=false;stopVoice('game');hideAnswerToast();profile().games[profile().level]=freshGame();refresh();}
 function showGameOver(g){
  $('gameover-score').textContent=g.score;
  $('gameover-hits').textContent=g.hits;
@@ -96,7 +97,7 @@ function showGameOver(g){
  $('gameover-dialog').showModal();
 }
 async function playAnswer(value){
- if(busy||game().phase!=='question')return;
+ if(busy||boardVoicePaused||game().phase!=='question')return;
  const p=profile(),g=game(),from=g.pos;setBusy(true);
  answer(g,p,value);persist();renderLives(g,!g.feedback.correct);
  const f=g.feedback;playAnswerSound(f);narrateFeedback('game',f,g.phase);
@@ -112,7 +113,7 @@ async function playAnswer(value){
   setBusy(false);refresh();
   if(g.phase==='won'||g.phase==='lost'){
    const finish=()=>{hideAnswerToast();if(g.phase==='won'){playSound('victory');showVictory(g,p);}else if(g.phase==='lost'){playSound('lost',1.2);showGameOver(g);}};
-   const help=[librasDialog,voiceDialog].find(d=>d.open);if(help)help.addEventListener('close',finish,{once:true});else finish();
+   const help=[librasDialog,voiceDialog,$('mic-dialog'),$('mic-guide-dialog')].find(d=>d.open);if(help)help.addEventListener('close',finish,{once:true});else finish();
   }
  }
 }
@@ -134,7 +135,7 @@ const shop=createShop({profile,persist,updateHeader,playSound});
 const rewards=createRewards({profile,persist,updateHeader,playSound});
 function refresh(){updateHeader();if(view==='rewards'){rewards.render();persist();return;}if(view==='shop'){shop.render();return;}if(view==='platform'){platform.show();return;}if(view==='escape'){escape.show();return;}if(view==='maze'){maze.show();return;}const g=game();ensureLives(g);if(g.phase==='feedback')next(g);preparePenalty(g);if(g.phase==='question'&&!Number.isFinite(g.remaining))g.remaining=BOARD_TIME;persist();const p=profile();$('avatar').textContent=p.avatar;$('profile-name').textContent=p.name;$('total-coins').textContent=p.coins;renderLevels();renderBoard();renderLives(game());renderTurn();if(view==='stats')renderStats();}
 function renderLevels(){const p=profile(),host=$('levels');host.replaceChildren();LEVELS.forEach((l,i)=>{
- const b=button('','level'+(p.level===i?' selected':''),()=>{stopVoice('game');hideAnswerToast();p.level=i;refresh()});b.setAttribute('aria-pressed',String(p.level===i));put(b,'span','level-symbol',l.icon);const t=put(b,'span');put(t,'b','',l.name);put(t,'small','','Tabuadas '+tablesLabel(l.tables));if(p.completed[i])put(b,'span','check','🏅');else if(p.level===i)put(b,'span','check','✓');host.append(b);});}
+ const b=button('','level'+(p.level===i?' selected':''),()=>{stopVoice('game');hideAnswerToast();boardVoicePaused=false;p.level=i;refresh()});b.setAttribute('aria-pressed',String(p.level===i));put(b,'span','level-symbol',l.icon);const t=put(b,'span');put(t,'b','',l.name);put(t,'small','','Tabuadas '+tablesLabel(l.tables));if(p.completed[i])put(b,'span','check','🏅');else if(p.level===i)put(b,'span','check','✓');host.append(b);});}
 function renderBoard(){const p=profile(),g=game(),host=$('board'),scene=activeScene(p),map=$('map');map.dataset.scene=scene.id;
  if(scene.id==='classic'){for(const prop of ['--scene-a','--scene-b','--scene-c','--scene-river'])map.style.removeProperty(prop);}else{['--scene-a','--scene-b','--scene-c','--scene-river'].forEach((prop,i)=>map.style.setProperty(prop,scene.board[i]));}
  map.querySelectorAll('.scenery').forEach((e,i)=>e.textContent=scene.decor[i]||'');
@@ -150,7 +151,7 @@ function renderTurn(){const p=profile(),g=game(),host=$('turn-content');if(view=
  const success=put(outcomes,'div','outcome outcome-success');put(success,'span','outcome-label','✓ Se acertar');put(success,'strong','outcome-value','+'+houses(preview.advance));if(preview.advance<g.die)put(success,'small','','Até o tesouro');
  const failure=put(outcomes,'div','outcome outcome-failure');put(failure,'span','outcome-label','✕ Se errar');put(failure,'strong','outcome-value','−'+houses(preview.penalty));if(preview.retreat===0)put(failure,'small','','Na largada, não retorna');else if(preview.retreat<preview.penalty)put(failure,'small','','Volta '+houses(preview.retreat)+' até o início');put(failure,'small','outcome-life','−1 vida');
  const clock=put(host,'div','board-clock');const label=put(clock,'strong','',Math.ceil(g.remaining)+'s');label.id='board-time';const bar=put(clock,'div','board-time-track');const fill=put(bar,'div','board-time-fill');fill.id='board-time-fill';fill.style.width=(g.remaining/BOARD_TIME*100)+'%';clock.setAttribute('aria-label','Tempo para responder');
- put(host,'div','question',g.question.a+' × '+g.question.b+' = ?').setAttribute('aria-label','Quanto é '+g.question.a+' vezes '+g.question.b+'?');put(host,'p','','Escolha a resposta correta');const a=put(host,'div','answers');for(const v of g.question.options)a.append(button(String(v),'answer',()=>playAnswer(v)));}
+ put(host,'div','question',g.question.a+' × '+g.question.b+' = ?').setAttribute('aria-label','Quanto é '+g.question.a+' vezes '+g.question.b+'?');put(host,'p','','Escolha a resposta correta');const a=put(host,'div','answers');for(const v of g.question.options)a.append(button(String(v),'answer',()=>playAnswer(v)));if(boardVoicePaused){for(const b of a.querySelectorAll('button'))b.disabled=true;host.append(button('Continuar partida','primary',()=>{boardVoicePaused=false;renderTurn();}));}}
  else {const f=g.feedback,won=g.phase==='won',lost=g.phase==='lost';$('turn-label').textContent=won?'CONQUISTA':lost?'FIM DA PARTIDA':'RESULTADO';put(host,'div','result-icon',won?'🏆':lost?'💔':f.correct?'🌟':'💪');put(host,'h2','',won?'Tesouro encontrado!':lost?'Suas vidas acabaram!':f.correct?'Muito bem!':'Vamos tentar de novo!');put(host,'p','',f.operation+' = '+f.result+(f.correct||f.timeout?'':' (você marcou '+f.selected+')'));put(host,'div','notice'+(f.correct?'':' wrong'),f.correct?'Avançou '+houses(f.moved)+' • +'+f.reward+' 🪙':penaltyMessage(f));
  if(won||lost){if(won)host.append(button('Compartilhar conquista','achievement-share',()=>openAchievement(victoryCard(p,g,'game',p.level))));if(won){const rec=put(host,'section','adventure-recommend');rec.setAttribute('aria-label','Outras aventuras');renderRecommendation(rec,p,'game',p.level,true,chooseAdventure);}if(g.ended){$('turn-label').textContent='PARTIDA ENCERRADA';host.append(button('Nova partida','primary',restartAdventure));}else{const actions=put(host,'div','finish-actions');actions.append(button('Jogar novamente','primary',restartAdventure),button('Encerrar partida','finish-secondary',endBoard));}}else{next(g);refresh();}}
 }
@@ -164,7 +165,7 @@ function chooseAdventure(to,level){
  profile()[a.level]=level;nav(to);
  const target=document.getElementById(to==='game'?'nav-game':'nav-'+to);target?.focus({preventScroll:true});
 }
-function nav(to){if(busy)return;stopVoice();hideAnswerToast();if(view==='platform')platform.hide();if(view==='escape')escape.hide();if(view==='maze')maze.hide();view=to;document.body.classList.toggle('view-stats',to==='stats');$('game-view').hidden=to!=='game';$('platform-view').hidden=to!=='platform';$('escape-view').hidden=to!=='escape';$('maze-view').hidden=to!=='maze';$('stats-view').hidden=to!=='stats';$('shop-view').hidden=to!=='shop';$('rewards-view').hidden=to!=='rewards';$('nav-game').classList.toggle('active',to==='game');$('nav-platform').classList.toggle('active',to==='platform');$('nav-escape').classList.toggle('active',to==='escape');$('nav-maze').classList.toggle('active',to==='maze');$('nav-stats').classList.toggle('active',to==='stats');$('nav-shop').classList.toggle('active',to==='shop');$('nav-rewards').classList.toggle('active',to==='rewards');if(to==='platform')platform.show();else if(to==='escape')escape.show();else if(to==='maze')maze.show();else if(to==='stats'){setMusicScene('stats',false);renderStats();}else if(to==='shop'){setMusicScene('stats',false);shop.open();}else if(to==='rewards'){setMusicScene('stats',false);updateHeader();rewards.open();}else refresh();}
+function nav(to){if(busy)return;boardVoicePaused=false;stopVoice();hideAnswerToast();if(view==='platform')platform.hide();if(view==='escape')escape.hide();if(view==='maze')maze.hide();view=to;document.body.classList.toggle('view-stats',to==='stats');$('game-view').hidden=to!=='game';$('platform-view').hidden=to!=='platform';$('escape-view').hidden=to!=='escape';$('maze-view').hidden=to!=='maze';$('stats-view').hidden=to!=='stats';$('shop-view').hidden=to!=='shop';$('rewards-view').hidden=to!=='rewards';$('nav-game').classList.toggle('active',to==='game');$('nav-platform').classList.toggle('active',to==='platform');$('nav-escape').classList.toggle('active',to==='escape');$('nav-maze').classList.toggle('active',to==='maze');$('nav-stats').classList.toggle('active',to==='stats');$('nav-shop').classList.toggle('active',to==='shop');$('nav-rewards').classList.toggle('active',to==='rewards');if(to==='platform')platform.show();else if(to==='escape')escape.show();else if(to==='maze')maze.show();else if(to==='stats'){setMusicScene('stats',false);renderStats();}else if(to==='shop'){setMusicScene('stats',false);shop.open();}else if(to==='rewards'){setMusicScene('stats',false);updateHeader();rewards.open();}else refresh();}
 $('victory-dialog').addEventListener('close',()=>$('victory-confetti').replaceChildren());
 $('nav-game').onclick=()=>nav('game');$('nav-platform').onclick=()=>nav('platform');$('open-platform').onclick=()=>nav('platform');$('nav-escape').onclick=()=>nav('escape');$('open-escape').onclick=()=>nav('escape');$('nav-maze').onclick=()=>nav('maze');$('open-maze').onclick=()=>nav('maze');$('nav-stats').onclick=()=>nav('stats');$('nav-shop').onclick=()=>nav('shop');$('nav-rewards').onclick=()=>nav('rewards');
 $('help-btn').onclick=$('compact-help-btn').onclick=()=>$('help-dialog').showModal();
@@ -303,6 +304,143 @@ voiceDialog.addEventListener('close',()=>{stopVoice('help');if(voiceReturnFocus?
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopVoice();});
 window.addEventListener('pagehide',()=>stopVoice());
 renderVoiceSettings();
+// Experimental voice input uses the same controller actions as mouse/touch/keyboard.
+const micDialog=$('mic-dialog'),micButton=$('mic-btn'),micStatus=$('mic-status');
+let micToastTimer=null,contextSerial=0,lastContext=null;
+const currentAdventure=()=>view==='game'?game():view==='platform'?platform.getState():view==='escape'?escape.getState():view==='maze'?maze.getState():null;
+const dialogsAllowed=new Set(['restart-dialog','platform-reset-dialog','escape-reset-dialog','maze-reset-dialog','victory-dialog','gameover-dialog','mic-guide-dialog']);
+const openModal=()=>[...document.querySelectorAll('dialog[open]')].at(-1);
+function commandContext(){
+ const g=currentAdventure(),m=openModal()?.id||'',parts=[view,g,g?.question,g?.phase,boardVoicePaused,m,busy,isOrientationBlocked()];
+ if(!lastContext||parts.some((v,i)=>v!==lastContext[i])){lastContext=parts;contextSerial++;}
+ return contextSerial;
+}
+function micAllowed(){const m=openModal();return !document.hidden&&!isOrientationBlocked()&&!busy&&(!m||dialogsAllowed.has(m.id));}
+function micMessage({state,message,enabled}){
+ micButton.setAttribute('aria-pressed',String(enabled));micButton.dataset.state=state;
+ micButton.title=enabled?'Desativar microfone · '+message:'Ativar comandos por voz';micButton.setAttribute('aria-label',micButton.title);
+ $('mic-state').textContent=message;micStatus.dataset.state=state;micStatus.hidden=false;
+ $('mic-support').textContent=message;$('mic-disable').hidden=!enabled;$('mic-enable').hidden=enabled;
+ clearTimeout(micToastTimer);if(state==='off')micToastTimer=setTimeout(()=>micStatus.hidden=true,6500);
+ if(state==='off')$('mic-heard').textContent='';if($('mic-guide-dialog').open)$('mic-guide-live').textContent=message;
+}
+function openMic(){if(micDialog.open)return;stopVoice();if(view==='platform')platform.pause();if(view==='escape')escape.pause();if(view==='maze')maze.pause();persist();
+ $('mic-support').textContent=!recognitionSupported()?'Este navegador não oferece reconhecimento de voz. Use os controles existentes.':microphone.isEnabled()?'Microfone ativo; escuta suspensa nesta janela.':isOrientationBlocked()?'Gire o dispositivo e inicie a aventura antes de ativar a escuta.':'Microfone desligado. Autorize a escuta para começar.';
+ $('mic-enable').disabled=!recognitionSupported()||isOrientationBlocked();$('mic-enable').hidden=microphone.isEnabled();$('mic-disable').hidden=!microphone.isEnabled();micDialog.showModal();}
+const clickId=id=>{const el=$(id);if(!el||el.disabled||el.hidden)return false;el.click();return true;};
+const advice=()=>({game:'Jogar dado, alternativa um a quatro ou valor da resposta.',escape:'Começar, alternativa um a quatro ou valor da resposta.',platform:'Começar, esquerda, direita, saltar ou parar.',maze:'Começar, cima, baixo, esquerda ou direita.'}[view]||'Diga trilha, plataforma, escape room ou labirinto.')+' Diga mudar para o nível Mestre, quero jogar Labirinto, repetir, meu progresso, pausar, continuar, reiniciar ou desativar microfone.';
+function commandSpeak(parts){speakVoice(parts,{mode:view,kind:'question'});}
+// Use the ordinary buttons and navigation, retaining per-adventure saved progress.
+function announceSelection(message){
+ const g=currentAdventure();
+ // Navigation may have started an automatic question; keep it after the confirmation.
+ const parts=[message];
+ if(voicePreferences().automatic&&g?.question&&['active','question'].includes(g.phase))parts.push(...questionText(g.question,view));
+ commandSpeak(parts);return message;
+}
+function selectAdventureByVoice(type){
+ const adventure=ADVENTURES.find(a=>a.id===type);
+ if(!adventure)return 'Aventura indisponível.';
+ const already=view===type;
+ if(!already)nav(type);
+ if(view!==type)return 'Aguarde para trocar de aventura.';
+ const level=LEVELS[profile()[adventure.level]??0];
+ return announceSelection(already?'Você já está em '+adventure.name+'. Nível '+level.name+'.':'Aventura selecionada: '+adventure.name+'. Nível '+level.name+'.');
+}
+function selectLevelByVoice(type){
+ const index=Number(type.slice(-1)),level=LEVELS[index];
+ const adventure=ADVENTURES.find(a=>a.id===view);
+ if(!adventure||!level)return 'Escolha uma aventura pelo nome.';
+ const host=$(view==='game'?'levels':view+'-levels'),target=host?.querySelectorAll('button')[index];
+ if(!target||target.disabled)return 'Aguarde para mudar de nível.';
+ const already=target.getAttribute('aria-pressed')==='true';
+ if(!already)target.click();
+ if((profile()[adventure.level]??0)!==index)return 'Não foi possível mudar de nível.';
+ return announceSelection((already?'Você já está no nível ':'Nível selecionado: ')+level.name+'. Tabuadas '+tablesLabel(level.tables)+'.');
+}
+
+async function handleCommand(c){
+ const g=currentAdventure(),modal=openModal(),type=c.type;
+ if(type==='off'){microphone.off();return;}
+ if(type==='stop-voice'){stopVoice();return 'Narração interrompida.';}
+ if(type==='help'){if(modal&&/reset|restart/.test(modal.id)){commandSpeak('Diga confirmar para reiniciar ou cancelar para voltar.');return 'Diga confirmar ou cancelar.';}if(!modal||modal.id==='mic-guide-dialog'){openCommandGuide(true);return 'Ajuda de voz aberta.';}commandSpeak(advice());return 'Comandos: '+advice();}
+ if(modal?.id==='mic-guide-dialog'){if(['close-help','continue','cancel'].includes(type)){modal.close();return 'Voltando ao jogo.';}if(type==='repeat'){readCommandGuide();return 'Lendo os comandos.';}return 'Diga fechar ajuda ou repetir.';}
+ if(modal){
+  if(/reset|restart/.test(modal.id)){if(type==='confirm'){clickId(modal.id==='restart-dialog'?'confirm-restart':modal.id.replace('-reset-dialog','-confirm-reset'));return 'Partida reiniciada.';}if(type==='cancel'){modal.close();return 'Reinício cancelado.';}return 'Diga confirmar ou cancelar.';}
+  if(type==='replay'||type==='start'||type==='continue'){clickId(modal.id==='victory-dialog'?'victory-replay':'gameover-retry');return 'Nova partida.';}
+  if(type==='end'){clickId(modal.id==='victory-dialog'?'victory-end':'gameover-end');return 'Partida encerrada.';}
+  if(['game','platform','escape','maze'].includes(type)){modal.close();return selectAdventureByVoice(type);}
+  if(type.startsWith('level-')){modal.close();return selectLevelByVoice(type);}
+  return 'Use jogar novamente, encerrar partida, mudar de nível ou o nome de outra aventura.';
+ }
+ if(['game','platform','escape','maze'].includes(type))return selectAdventureByVoice(type);
+ if(type==='fullscreen'||type==='exit-fullscreen'){
+  const inFull=$('fullscreen-btn').getAttribute('aria-label').startsWith('Sair');
+  if((type==='fullscreen')!==inFull)clickId('fullscreen-btn');return type==='fullscreen'?'Tela ampliada solicitada; a tela cheia nativa pode exigir um toque.':'Saída da tela cheia solicitada.';
+ }
+ if(!g)return 'Escolha uma aventura pelo nome.';
+ if(type==='repeat'){if(g.question)commandSpeak(questionText(g.question,view));else commandSpeak(advice());return g.question?questionText(g.question,view).join(' '):advice();}
+ if(type==='progress'){commandSpeak(['Vidas: '+g.lives+'. Pontos: '+g.score+'. Acertos: '+(g.hits??g.escaped??0)+'.',view==='game'?'Casa '+g.pos+' de '+FINISH+'.':'']);return 'Consultando progresso.';}
+ if(type.startsWith('level-'))return selectLevelByVoice(type);
+ if(type==='reset'){clickId(view==='game'?'restart-btn':view+'-reset');commandSpeak('Deseja reiniciar? Diga confirmar ou cancelar.');return 'Confirme ou cancele o reinício.';}
+ if(type==='pause'){if(view==='game'){if(g.phase!=='question')return 'Nenhuma pergunta em andamento. Diga jogar dado.';boardVoicePaused=true;stopVoice('game');renderTurn();}else if(!clickId(view+'-pause'))return 'A aventura já está aguardando. Diga continuar.';return 'Partida pausada. Diga continuar.';}
+ if(type==='end'&&['won','lost'].includes(g.phase)){if(view==='game')endBoard();else clickId(view+'-end');return 'Partida encerrada.';}
+ if(type==='roll'&&view==='game'&&g.phase==='roll'&&!boardVoicePaused){await playDice();return 'Dado jogado.';}
+ if(['start','continue','replay'].includes(type)){
+  if(view==='game'){if(boardVoicePaused){boardVoicePaused=false;renderTurn();return 'Partida retomada.';}if(g.phase==='roll'){await playDice();return 'Dado jogado.';}if(['won','lost'].includes(g.phase)){restartAdventure();return 'Nova partida.';}return 'Escolha uma alternativa.';}
+  if(!['active','between','opening','feedback'].includes(g.phase)){clickId(view+'-action');return 'Aventura iniciada ou retomada.';}return 'A aventura já está em andamento.';
+ }
+ if(['left','right','up','down','jump','stop-move'].includes(type)){
+  const controller=view==='platform'?platform:view==='maze'?maze:null;
+  if(controller?.voiceMove(type))return 'Movimento: '+({left:'esquerda',right:'direita',up:'cima',down:'baixo',jump:'salto','stop-move':'parado'})[type]+'.';
+  return 'Movimento não disponível neste momento.';
+ }
+ if(['index','value'].includes(type)){
+  if(view==='maze'||view==='platform')return 'Use os comandos de movimento para alcançar o número.';
+  if(!g.question||boardVoicePaused||!(view==='game'?g.phase==='question':g.phase==='active'))return 'Não há pergunta ativa. Diga começar ou continuar.';
+  const value=resolveAnswer(c,g.question.options);if(value===null)return 'Essa resposta não está entre as alternativas.';
+  if(view==='game')await playAnswer(value);else {const b=[...$('escape-answers').querySelectorAll('button')].find(b=>Number(b.textContent)===value);b?.click();}
+  return 'Resposta registrada: '+value+'.';
+ }
+ return 'Comando indisponível nesta aventura. Diga ajuda.';
+}
+const commandGuideDialog=$('mic-guide-dialog');
+let resumeAfterGuide=null;
+const examples={
+ game:[['Jogar dado','Inicia a rodada.'],['Doze / resultado doze / alternativa 12','Seleciona o valor 12, quando ele estiver entre as opções.'],['Alternativa dois','Seleciona a segunda opção.']],
+ escape:[['Começar / continuar','Inicia ou retoma.'],['Resposta doze / 12','Seleciona o valor 12, quando ele estiver entre as opções.'],['Alternativa dois','Seleciona a segunda opção.']],
+ platform:[['Esquerda / direita','Move o personagem por um curto intervalo.'],['Saltar','Salta.'],['Parar','Interrompe o movimento por voz.']],
+ maze:[['Cima / baixo / esquerda / direita','Tenta mover uma casa na direção falada.']]
+};
+function readCommandGuide(){speakVoice([$('mic-guide-context').textContent,...Array.from($('mic-guide-list').children).map(p=>p.innerText),'Espere o sinal de escuta. Diga fechar ajuda para voltar.'],{mode:'help',onStatus:m=>$('mic-guide-live').textContent=m});}
+function openCommandGuide(read=false){
+ if(commandGuideDialog.open){if(read)readCommandGuide();return;}
+ const g=currentAdventure(),controller={platform,escape,maze}[view];
+ resumeAfterGuide=controller&&g?.phase==='active'?view:null;
+ if(resumeAfterGuide)controller.pause();
+ const title={game:'Trilha da Tabuada',platform:'Plataforma',escape:'Escape Room',maze:'Labirinto'}[view]||'Menu';
+ $('mic-guide-context').textContent='Comandos de voz · '+title;
+ const host=$('mic-guide-list');host.replaceChildren();
+ for(const [word,meaning] of [...(examples[view]||[]),['Repetir','Repete a pergunta ou orientação.'],['Meu progresso','Lê vidas, pontos e acertos.'],['Mudar para o nível Mestre','Troca de nível. Diga Iniciante, Explorador, Aventureiro ou Mestre.'],['Quero jogar Labirinto','Troca de aventura. Diga Trilha, Plataforma, Escape Room ou Labirinto.'],['Pausar / continuar','Pausa ou retoma.'],['Mostrar comandos / ajuda','Abre esta lista.'],['Fechar ajuda','Volta ao jogo.'],['Desativar microfone','Encerra a escuta.']]){
+  const line=put(host,'p');put(line,'strong','',word+': ');line.append(document.createTextNode(meaning));
+ }
+ $('mic-guide-live').textContent='O tempo está pausado enquanto a ajuda estiver aberta.';
+ commandGuideDialog.showModal();if(read)readCommandGuide();
+}
+$('mic-guide-btn').onclick=$('mic-guide-rotate').onclick=()=>openCommandGuide();
+$('mic-show-guide').onclick=()=>{micDialog.close();openCommandGuide();};
+$('mic-guide-read').onclick=readCommandGuide;
+$('mic-guide-stop').onclick=()=>stopVoice('help');
+commandGuideDialog.addEventListener('close',()=>{stopVoice('help');const resume=resumeAfterGuide;resumeAfterGuide=null;if(resume&&resume===view&&!isOrientationBlocked())clickId(resume+'-action');});
+const microphone=createVoiceCommands({context:commandContext,allowed:micAllowed,onCommand:handleCommand,onStatus:micMessage,speechBusy:narrationBusy,onListening:setMicrophoneListening,onReady:()=>playSound('mic'),onHeard:text=>{$('mic-heard').textContent='Ouvi: '+text.slice(0,100);}});
+micButton.onclick=()=>microphone.isEnabled()?microphone.off():openMic();
+$('mic-help-btn').onclick=$('mic-rotate-btn').onclick=openMic;
+$('mic-enable').onclick=()=>{micDialog.close();stopVoice();microphone.enable();};
+$('mic-disable').onclick=()=>microphone.off();
+document.addEventListener('tabuada-narration-change',()=>{if(narrationBusy())microphone.interrupt();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&microphone.isEnabled())microphone.off();});
+window.addEventListener('pagehide',()=>{if(microphone.isEnabled())microphone.off();});
+setInterval(()=>microphone.reconcile(),200);
 setupLandscape({onPortrait:()=>{stopVoice();if(view==='platform')platform.pause();if(view==='escape')escape.pause();if(view==='maze')maze.pause();}});
 $('profile-btn').onclick=()=>{stopVoice();if(view==='platform')platform.pause();if(view==='escape')escape.pause();if(view==='maze')maze.pause();renderProfiles();$('profile-dialog').showModal()};
 $('profile-form').addEventListener('submit',e=>{e.preventDefault();const name=$('new-name').value.trim();if(!name)return;const p=newProfile(name,chosen);state.profiles.push(p);state.active=p.id;$('new-name').value='';$('profile-dialog').close();refresh()});
@@ -314,9 +452,9 @@ let boardClock=performance.now(),lastBoardSecond=null,lastBoardQuestion=null;
 document.addEventListener('visibilitychange',()=>{boardClock=performance.now();});
 setInterval(()=>{
  const now=performance.now(),dt=Math.max(0,(now-boardClock)/1000);boardClock=now;
- if(view!=='game'||busy||document.hidden||isOrientationBlocked()||document.querySelector('dialog[open]'))return;
+ if(view!=='game'||busy||boardVoicePaused||document.hidden||isOrientationBlocked()||document.querySelector('dialog[open]'))return;
  const g=game();if(g.phase!=='question')return;
- narrateQuestion('game',g);if(voiceHolding('game'))return;
+ narrateQuestion('game',g);if(voiceHolding('game')||voiceInputHolding())return;
  if(!Number.isFinite(g.remaining))g.remaining=BOARD_TIME;
  g.remaining=Math.max(0,g.remaining-dt);
  const second=Math.ceil(g.remaining),label=$('board-time'),fill=$('board-time-fill');

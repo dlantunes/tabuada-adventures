@@ -5,14 +5,14 @@ function loadPreferences(){try{const p=JSON.parse(localStorage.getItem(KEY));ret
 let preferences=loadPreferences(),ctx=null,master=null,musicBus=null,outputCompressor=null,noiseBuffer=null,resuming=null;
 const lastPlayed=new Map(),timerState=new WeakMap();
 const owns=(object,key)=>Object.prototype.hasOwnProperty.call(object,key);
-const limit={step:155,timer:300,dice:550,jump:130,correct:120,wrong:120,coin:100,door:250,start:150,victory:400,lost:400,life:100,timeout:150};
+const limit={step:155,timer:300,dice:550,jump:130,correct:120,wrong:120,coin:100,door:250,start:150,victory:400,lost:400,life:100,timeout:150,mic:250};
 export const soundPreferences=()=>({...preferences});
 export const soundSupported=()=>typeof (globalThis.AudioContext||globalThis.webkitAudioContext)==='function';
 function setGain(){
  if(!master||!ctx)return;
  // Amplify effects at the same saved slider position. The shared compressor
  // protects against excessive peaks when effects and music overlap.
- const value=preferences.enabled?preferences.volume/100*(outputCompressor?1.65:1.10)*(narrationActive ? .30 : 1):0;
+ const value=preferences.enabled?preferences.volume/100*(outputCompressor?1.65:1.10)*(microphoneListening ? .28 : narrationActive ? .30 : 1):0;
  try{master.gain.setTargetAtTime(value,ctx.currentTime,.025);}catch{master.gain.value=value;}
  updateMusicGain();
 }
@@ -86,7 +86,8 @@ function wrongMotif(at){wah(at,400,310,.25);wah(at+.33,315,235,.26);wah(at+.68,2
 
 // One shared original procedural soundtrack, with a musical pulse that
 // accelerates and adds percussion as the countdown approaches zero.
-let narrationActive=false;
+let narrationActive=false,microphoneListening=false;
+export function setMicrophoneListening(value){microphoneListening=Boolean(value);try{setGain();}catch{}}
 export function setNarrationActive(value){narrationActive=Boolean(value);try{setGain();}catch{}}
 let scene='board',pressure=0,musicRunning=true,musicStep=0,nextBeat=0,duckUntil=0,musicClock=null;
 const musicPatterns={
@@ -99,7 +100,7 @@ const hz=n=>440*2**((n-69)/12);
 function musicAllowed(){return preferences.enabled&&preferences.musicVolume>0&&musicRunning&&!globalThis.document?.hidden&&!globalThis.document?.body?.classList.contains('orientation-blocked')&&!globalThis.document?.querySelector?.('dialog[open]');}
 function updateMusicGain(){
  if(!musicBus||!ctx)return;
- const volume=musicAllowed()?preferences.musicVolume/100*(outputCompressor?1.5:0.9)*(narrationActive ? .13 : ctx.currentTime<duckUntil ? .30 : 1):0;
+ const volume=musicAllowed()?preferences.musicVolume/100*(outputCompressor?1.5:0.9)*(microphoneListening ? .05 : narrationActive ? .13 : ctx.currentTime<duckUntil ? .30 : 1):0;
  musicBus.gain.setTargetAtTime(volume,ctx.currentTime,.06);
 }
 export function setMusicScene(mode,playing=true,remaining=null,duration=10){
@@ -134,6 +135,7 @@ function synth(name,at){
   case 'jump':osc(at,280,.20,.14,'triangle',650);break;
   case 'door':noise(at,.06,.12,1000);osc(at,200,.10,.10,'triangle',120);motif(at+.15,[[440,.12],[587,.13],[784,.25]],'sine',.16);break;
   case 'life':osc(at,350,.32,.12,'triangle',145);break;
+  case 'mic':osc(at,880,.09,.26,'sine');break;
   case 'timer':osc(at,740,.09,.08,'sine');break;
   case 'timeout':wrongMotif(at);break;
   case 'start':motif(at,[[392,.08],[523,.12]],'sine',.1);break;

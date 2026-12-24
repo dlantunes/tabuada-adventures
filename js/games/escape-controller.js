@@ -1,3 +1,4 @@
+import {voiceInputHolding} from '../core/voice-commands.js';
 import {renderRecommendation} from '../core/exploration.js';
 import {openAchievement,victoryCard} from '../core/share.js';
 import {narrateQuestion,narrateFeedback,narrateOutcome,stopVoice,voiceHolding} from '../core/voice.js';
@@ -90,10 +91,10 @@ export function createEscape({profile,persist,updateHeader,chooseAdventure}){
   if(!visible)return;
   const raw=Math.max(0,(now-lastTime)/1000);lastTime=now;clock+=Math.min(raw,.1);const g=current();
   if(g.phase==='active'&&!document.hidden){
-   if(!voiceHolding('escape'))g.remaining=Math.max(0,g.remaining-raw);
+   if(!voiceHolding('escape')&&!voiceInputHolding()&&!document.getElementById('mic-guide-dialog')?.open)g.remaining=Math.max(0,g.remaining-raw);
    if(g.remaining<=0)submit(null);
-   else{if(!voiceHolding('escape'))timerSound(g);checkpoint+=raw;if(checkpoint>=1){checkpoint=0;persist();}}
-  }else if(['opening','feedback'].includes(g.phase)&&!document.hidden&&!voiceHolding('escape')){
+   else{if(!voiceHolding('escape')&&!voiceInputHolding()&&!document.getElementById('mic-guide-dialog')?.open)timerSound(g);checkpoint+=raw;if(checkpoint>=1){checkpoint=0;persist();}}
+  }else if(['opening','feedback'].includes(g.phase)&&!document.hidden&&!voiceHolding('escape')&&!voiceInputHolding()&&!document.getElementById('mic-guide-dialog')?.open){
    transition+=raw;
    if(transition>=(g.phase==='opening'?OPEN_TIME:g.feedback?.timeout?TIMEOUT_FEEDBACK:FEEDBACK_TIME)){
     const go=settleEscape(g);transition=0;shownShrink=shrinkFraction(g);
